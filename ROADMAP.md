@@ -3,84 +3,102 @@
 Phased plan for srinu-website. Update the status markers as phases complete — this file should
 always reflect current reality, not the original plan.
 
-## Phase 0 — Foundations ✅ complete
+## Pivot notice
+
+The site pivoted from an editorial-journal visual direction to **Project ORBIT** — an orbital-
+mechanics hybrid combining Mission Control (navigation language), Gravity Field (one signature
+philosophical hero moment), and Constellation Graph (the Knowledge Engine). See `docs/BRAND.md`
+for the full direction. **Architecture is unaffected**: Feature-Sliced folders, the content layer,
+the async adapter pattern all carry forward unchanged. Visual system, IA, and most page content
+are being rebuilt on top of that unchanged foundation.
+
+## Phase 0 — Foundations ✅ complete (architecture only — visual system superseded)
 
 - [x] Scaffold: Next.js 16, TypeScript strict, Tailwind v4, App Router, ESLint flat config.
-- [x] Local type system: Fraunces, General Sans, IBM Plex Mono self-hosted via `next/font/local`.
-- [x] Documentation: `docs/BRAND.md`, `DESIGN_SYSTEM.md`, `CONTENT_GUIDE.md`, `CASE_STUDIES.md`,
-      `MOTION.md`.
-- [x] `CLAUDE.md` + `ROADMAP.md`.
 - [x] Content layer: `src/types/content.ts`, `src/content/data/*`, `src/content/index.ts` adapters.
-- [x] Design-system UI primitives: Container, Grid, Section, Typography, Button, Card.
-- [x] Layout components: Header, Nav, MobileNav, Footer, PageShell.
-- [x] Motion primitives: Reveal, SmoothScrollProvider, PageTransition, `lib/motion.ts`.
-- [x] Procedural art primitives: ContourField, RippleRings.
-- [x] Pages: Home, Thinking, Vision, Collaborate (real copy) — Works, Journal (structural shells,
-      honest empty states).
-- [x] Green build + lint at every commit (17 commits, each independently green).
-- [x] Full visual QA pass (light/dark, desktop/mobile, mobile nav interaction) — caught and fixed
-      one real bug: `MobileNav`'s `fixed inset-0` overlay was nested inside `<header>`, whose
-      `backdrop-blur` established a new containing block, so the overlay only covered the header's
-      own box instead of the viewport. Fixed by portaling the overlay to `document.body`.
+- [x] Feature-Sliced folder structure (`components/ui`, `components/layout`, `components/motion`,
+      `features/*`, `content/`, `types/`, `lib/`, `hooks/`).
+- [x] Original editorial-journal visual system, pages, and docs — **superseded by Phase 0.5**, kept
+      in git history, not deleted from the working tree until each page is rebuilt (see below).
 
-**Everything in this repo right now is real, wired-up code — not a scaffold pending
-implementation.** Home/Thinking/Vision/Collaborate carry real (first-draft, where noted) copy;
-Works/Journal are fully functional with honest empty states, not stubs.
+## Phase 0.5 — Project ORBIT pivot ⏳ in progress
 
-## Phase 1 — Core Pages Refinement
+- [x] Three creative explorations produced and reviewed (Mission Control / Gravity Field /
+      Constellation Graph) before any production UI was touched.
+- [x] Hybrid direction chosen and roles assigned by Srinu.
+- [x] `docs/BRAND.md`, `DESIGN_SYSTEM.md`, `MOTION.md`, `CONTENT_GUIDE.md`, `CASE_STUDIES.md`
+      rewritten for the hybrid direction.
+- [ ] New dependencies installed: `three`, `@react-three/fiber`, `@react-three/drei`, `gsap`.
+      Geist added to the local type system alongside General Sans/IBM Plex Mono.
+- [ ] Design tokens rebuilt in `globals.css` (graphite/silver/warm-white/bronze/slate, Geist type
+      scale, mission-doc utilities).
+- [ ] Header/Nav/Footer rebuilt in Mission Control navigation language.
+- [ ] GSAP-based motion primitives for new components (orbital easing tokens, reduced-motion
+      handling) — Framer Motion stays in place for not-yet-rebuilt pages, see below.
+- [ ] GravityField signature R3F moment built for Orbit Zero → One.
+- [ ] Home page (Orbit Zero — Identity) rebuilt, no visual elements reused from the editorial
+      version.
+- [ ] Build/lint/visual verification.
 
-Once Srinu supplies real material/voice: revise Thinking and Vision from first-draft to final.
-Collaborate gets a real contact method wired in (email/form decision TBD with Srinu).
+**Deliberate scope correction made during this phase** (documented in `DESIGN_SYSTEM.md`): the
+original hybrid brief listed four R3F usages including "orbital navigation." That's built as
+lightweight SVG/CSS instead — a persistent 3D canvas on every route is a real performance/battery
+cost for something on-screen 100% of the session, and the mission-planning *language* in the nav
+delivers the same brand signal without it. Net two real R3F scenes (gravity field, knowledge
+graph), not four — keeps the Performance 95+ target realistic.
 
-## Phase 2 — Motion & Interaction
+**Not in this phase, by design:** Curiosity (Orbit One), Thinking (Orbit Two) register pass,
+Research (Orbit Three) rebuild + docking transitions, Knowledge Engine (Orbit Four) + constellation
+graph, Vision (Orbit Five) register pass, Collaborate reskin. These pages currently still render
+in the old editorial visual system with the old Header/Footer/tokens — they will look inconsistent
+with the new Home page until their own phase lands. That's an expected mid-migration state, not a
+bug.
 
-Lenis smooth scroll wired globally, Framer Motion page transitions and scroll reveals applied
-across all built pages, first ambient generative-art moments (Home and/or Vision background
-treatment). All motion audited against `docs/MOTION.md` and `prefers-reduced-motion`.
+## Phase 1 — Curiosity (Orbit One) + Thinking/Vision register pass
 
-## Phase 3 — Works Case Studies
+Build the new Curiosity orbit (content brief in `CONTENT_GUIDE.md` — thematic, not
+autobiographical, per the no-fabrication rule). Rebuild Thinking and Vision on the new tokens/
+chrome; existing copy is reusable content, needs a voice-register pass (tighter, more
+declarative) rather than a rewrite.
 
-Blocked on Srinu supplying source material (resume, notes, past write-ups) for: AQMS Intelligence
-Platform, TED Media Engineering, Engineering Design, Leadership. Once available, write all four
-using the `docs/CASE_STUDIES.md` template and the writing checklist in that doc.
+## Phase 2 — Research (Orbit Three)
 
-## Phase 4 — Journal System
+Rebuild Works → Research: mission-station index, docking transition (GSAP, see `MOTION.md`),
+updated dossier template (`docs/CASE_STUDIES.md`). Still blocked on Srinu supplying real source
+material for AQMS Intelligence Platform, TED Media Engineering, Engineering Design, Leadership —
+the structural rebuild can happen before that content arrives, using the same honest-empty-state
+pattern as before.
 
-Blocked on Srinu having entries to publish. Build out filtering by type (Research Notes, Articles,
-Reading List, Ideas, Technical Essays), tagging, individual entry routes, RSS/sitemap inclusion.
+## Phase 3 — Knowledge Engine (Orbit Four)
 
-## Phase 5 — Sanity CMS Migration
+The biggest remaining design-and-build item. Requires: a content model for graph nodes/edges
+(design before implementation, not inline), the Constellation Graph R3F component (reused from
+Orbit One's discipline chain if that pattern proves out), a real semantic-list fallback for
+accessibility. Blocked on Srinu having Journal/Reading List entries to populate it with, though
+the graph infrastructure itself doesn't need to wait.
 
-1. Srinu creates a Sanity project/dataset (needs his account — not something that can be done on
-   his behalf).
-2. Define Sanity schemas mirroring `src/types/content.ts` exactly — one schema type per content
-   type currently in `src/content/data/`.
-3. Swap the inside of `src/content/index.ts` adapter functions to call the Sanity client + GROQ
-   queries instead of returning local arrays. Function signatures and return types stay identical,
-   so no component/page changes are needed.
-4. Deploy the embedded Sanity Studio route, wire preview mode.
-5. Image pipeline: Sanity image assets through `next/image` with proper `sizes`.
+## Phase 4 — Collaborate reskin + Sanity CMS migration
 
-## Phase 6 — Advanced Visual Layer
+Collaborate gets the new visual system (low effort — it's deliberately simple). Sanity migration
+unchanged in substance from the original plan: Srinu creates a project/dataset, schemas mirror
+`src/types/content.ts`, `src/content/index.ts` adapters get swapped internally, no component
+changes required.
 
-- Three.js signature piece(s) — only where a specific, meaningful visualization earns its
-  complexity budget (candidates: a Vision-page systems diagram, a Home-page topology field). Not
-  installed or scaffolded until there's a concrete piece to build.
-- GSAP scroll-driven sequences for Works case studies, if/when the content justifies it.
-- Typography and motion polish pass across the whole site once real content exists everywhere.
-
-## Phase 7 — Production Hardening
+## Phase 5 — Production Hardening
 
 - Full metadata/OG image coverage per route, sitemap.xml, robots.txt.
-- Accessibility audit against `docs/DESIGN_SYSTEM.md`'s baseline — keyboard nav, contrast,
-  screen-reader pass.
+- Accessibility audit against `docs/DESIGN_SYSTEM.md`'s baseline.
 - Lighthouse targets: Performance 95+, Accessibility 100, Best Practices 100, SEO 100 on every
-  route.
+  route — the two-R3F-scene scope correction in Phase 0.5 exists specifically to keep this
+  realistic.
 - Deploy to Vercel, connect custom domain.
 
 ## Explicitly out of scope / rejected
 
-- Skills page, certifications page, percentage-bar skill meters — rejected in the original brief.
-- Standalone timeline page — only allowed inside a case study if it clarifies a specific narrative.
+- Skills page, certifications page, percentage-bar skill meters.
+- Standalone timeline page.
 - Stock photography anywhere.
-- Speculative Three.js/decorative 3D before Phase 6 has a concrete use case.
+- Literal space/sci-fi imagery (planets, astronauts, rockets, starfields, HUD-glow) — see
+  `BRAND.md`'s "what this is not."
+- A persistent full-screen 3D effect running for the whole session.
+- More than two real R3F scenes (see Phase 0.5's scope correction).

@@ -1,191 +1,157 @@
-# Design System
+# Design System — Project ORBIT
 
-Concrete tokens and component inventory. This document is the source of truth — Tailwind theme
-values and component implementations must match what's written here. If you change a token in
-code, update it here in the same commit.
-
-See [`BRAND.md`](./BRAND.md) for the reasoning behind these choices, and [`MOTION.md`](./MOTION.md)
-for animation-specific tokens.
+Concrete tokens and component inventory for the orbital-mechanics hybrid direction. This
+supersedes the previous editorial-journal system entirely — see [`BRAND.md`](./BRAND.md) for why.
+If you change a token in code, update it here in the same commit.
 
 ## Typography
 
-Three typefaces, each with one job. Never mix them outside their role.
+Three typefaces, all sans-plus-mono — no serif anywhere. The old system used an editorial serif
+for display; this system reads as technical documentation instead.
 
-| Role | Typeface | Fallback chain | Used for |
-|---|---|---|---|
-| Display serif | Fraunces (variable) | ui-serif, Georgia, serif | Hero statements, section openers, pull quotes, page titles |
-| Interface grotesk | General Sans | ui-sans-serif, system-ui, sans-serif | Body copy, navigation, buttons, UI chrome |
-| Monospace | IBM Plex Mono | ui-monospace, SFMono-Regular, monospace | Dates, journal categories, technical labels, meta rows |
+| Role | Typeface | Used for |
+|---|---|---|
+| Display / structure | **Geist** (variable) | Orbit titles, the Identity name, key numerals |
+| Body | **General Sans** | Running text |
+| Technical labels | **IBM Plex Mono** | Coordinates, telemetry, dates, mission-status labels |
 
-Preferred (not currently licensed — see `public/fonts/LICENSES.md` for the swap path): Canela or
-PP Editorial New for display, Neue Haas Grotesk for body.
-
-CSS variables (defined in `src/lib/fonts.ts` via `next/font/local`, exposed as `--font-display`,
-`--font-body`, `--font-mono` in `src/app/globals.css`):
-
-```css
---font-display: var(--font-display-raw), ui-serif, Georgia, serif;
---font-body: var(--font-body-raw), ui-sans-serif, system-ui, sans-serif;
---font-mono: var(--font-mono-raw), ui-monospace, "SFMono-Regular", monospace;
-```
+All three are self-hosted via `next/font/local` — no change to that pattern. Geist is added new;
+General Sans and IBM Plex Mono carry over unchanged from the previous system (already licensed
+and already in `public/fonts/`).
 
 ### Type scale
 
-Fluid sizes via `clamp()` so the scale holds its proportions from phone to ultrawide without
-per-breakpoint overrides.
+Tighter than the old editorial scale — a technical document breathes less extravagantly than a
+magazine.
 
-| Token | Size | Line-height | Weight | Typeface |
-|---|---|---|---|---|
-| `display-2xl` | `clamp(3rem, 4rem + 4vw, 7rem)` | 1.02 | 400 | Fraunces |
-| `display-xl` | `clamp(2.5rem, 3rem + 3vw, 5rem)` | 1.05 | 400 | Fraunces |
-| `display-lg` | `clamp(2rem, 2.25rem + 2vw, 3.5rem)` | 1.08 | 400 | Fraunces |
-| `display-md` | `clamp(1.625rem, 1.75rem + 1vw, 2.5rem)` | 1.12 | 400 | Fraunces |
-| `heading-lg` | `1.75rem` | 1.3 | 600 | General Sans |
-| `heading-md` | `1.375rem` | 1.35 | 600 | General Sans |
-| `heading-sm` | `1.125rem` | 1.4 | 600 | General Sans |
-| `body-lg` | `1.25rem` | 1.7 | 400 | General Sans |
-| `body` | `1.125rem` | 1.7 | 400 | General Sans |
-| `body-sm` | `1rem` | 1.6 | 400 | General Sans |
-| `caption` | `0.8125rem` | 1.4 | 500 | IBM Plex Mono, uppercase, `letter-spacing: 0.06em` |
+| Token | Size | Weight | Typeface |
+|---|---|---|---|
+| `display-xl` | `clamp(2.75rem, 2.25rem + 2.5vw, 4.5rem)` | 600 | Geist — Identity name only |
+| `display-lg` | `clamp(2rem, 1.75rem + 1.5vw, 3rem)` | 600 | Geist — orbit titles |
+| `display-md` | `clamp(1.5rem, 1.35rem + 0.75vw, 2rem)` | 600 | Geist — subsection titles |
+| `heading` | `1.25rem` | 600 | Geist |
+| `body-lg` | `1.125rem` | 400 | General Sans |
+| `body` | `1rem` | 400 | General Sans |
+| `body-sm` | `0.875rem` | 400 | General Sans |
+| `mono-label` | `0.75rem` | 500 | IBM Plex Mono, uppercase, `letter-spacing: 0.08em` |
+| `mono-data` | `0.8125rem` | 400 | IBM Plex Mono, not uppercase, `font-variant-numeric: tabular-nums` |
 
-Rules:
-- Display serif is for statements, never for UI labels or buttons.
-- Body copy defaults to `body` (18px) — this is an editorial site, not a dashboard; don't drop to
-  14–16px base sizes.
-- `caption` (mono, uppercase, tracked) is the only place monospace appears. It marks metadata —
-  dates, categories, "Problem / Thinking / Approach" template labels — never long-form text.
-- Italic Fraunces is the emphasis mechanism inside long-form prose (pull quotes, first lines of
-  section openers) — prefer it over bold within serif contexts.
+`mono-label` is for words (`ORBIT 02 · THINKING`); `mono-data` is for numbers that need to line up
+in columns (coordinates, dates, counts).
 
 ## Color
 
-Warm paper/ink neutrals, not pure black/white — the page should feel like it's printed on stock,
-not rendered on a screen. One restrained accent.
-
-### Light mode ("paper")
+Deep graphite ground — this reads as an instrument, not a page.
 
 | Token | Value | Use |
 |---|---|---|
-| `paper` | `#FAF8F3` | Page background |
-| `paper-raised` | `#F2EEE5` | Card/section backgrounds, subtle separation |
-| `ink` | `#18160F` | Primary text |
-| `ink-muted` | `#5B564A` | Secondary text, deck copy |
-| `ink-faint` | `#8C8676` | Tertiary text, captions, disabled |
-| `hairline` | `#E3DDCF` | Borders, dividers, rules |
-| `accent` | `#A85C2E` | Links, active states, small emphasis marks |
-| `accent-soft` | `rgba(168, 92, 46, 0.10)` | Accent background tint (hover, selected chip) |
-
-### Dark mode ("ink")
-
-| Token | Value | Use |
-|---|---|---|
-| `paper` | `#0C0B08` | Page background |
-| `paper-raised` | `#161409` | Card/section backgrounds |
-| `ink` | `#EFEAE0` | Primary text |
-| `ink-muted` | `#A6A092` | Secondary text |
-| `ink-faint` | `#726C5D` | Tertiary text, captions |
-| `hairline` | `#2B271C` | Borders, dividers |
-| `accent` | `#D98A52` | Links, active states (brightened for dark contrast) |
-| `accent-soft` | `rgba(217, 138, 82, 0.14)` | Accent background tint |
+| `graphite` | `#14161B` | Page background |
+| `surface` | `#1B1E24` | Panel backgrounds |
+| `surface-raised` | `#21252C` | Nested/elevated panels |
+| `border` | `#2C313A` | Hairlines, dividers, grid lines |
+| `border-strong` | `#3A4049` | Frame corners, emphasized rules |
+| `silver` | `#B7BEC9` | Orbital-path line work (used at 15–55% opacity, never solid fill) |
+| `text` | `#F2EFE8` | Primary text (warm white, not pure white) |
+| `text-muted` | `#9096A3` | Secondary text, deck copy |
+| `slate` | `#6E93AC` | Interactive states — links, focus, hover |
+| `slate-bright` | `#8FB4CC` | Interactive states on dark-on-dark contexts |
+| `bronze` | `#BE8752` | Primary accent — sparingly: marks, key numerals, active state |
+| `bronze-bright` | `#D9A06A` | Accent on hover / higher-emphasis accent moments |
+| `bronze-dim` | `rgba(190, 135, 82, 0.14)` | Accent background tint |
 
 Rules:
-- Accent color is used sparingly: text links, one small mark per section maximum, focus rings.
-  Never as a large fill, never as a button background by default (buttons are ink/paper with a
-  hairline border — see Buttons below).
-- Dark mode is a first-class target, not an afterthought toggle. Both palettes are tuned to the
-  same perceived warmth so switching never feels like a different brand.
-- No pure `#000000` / `#FFFFFF` anywhere in the system.
+- This is a **deliberately single-theme, dark system** — see `BRAND.md`. No light mode. The
+  graphite ground is the identity, not a preference.
+- `bronze` and `slate` are two different accent roles, not interchangeable: bronze = emphasis /
+  meaning ("this matters"), slate = interactivity ("this responds to you"). Never use one for the
+  other's job.
+- No pure `#000000`. No neon, no saturated glow — see `BRAND.md`'s "what this is not."
 
-## Spacing scale
+## Spacing & grid
 
-4px base unit. Named tokens map to Tailwind spacing so components stay off raw pixel values.
-
-```
-0.5 = 2px   1 = 4px   2 = 8px    3 = 12px   4 = 16px   6 = 24px
-8 = 32px    12 = 48px 16 = 64px  24 = 96px  32 = 128px 48 = 192px
-```
-
-Section rhythm (vertical padding between major page sections) is a fluid token, not a fixed
-Tailwind class:
-
-```css
---space-section: clamp(5rem, 4rem + 8vw, 10rem);
---space-section-sm: clamp(3rem, 2.5rem + 4vw, 6rem);
-```
-
-## Grid & containers
-
-- **Reading column** (`container-prose`): `max-width: 42rem` (~ 65–75ch at body size). Used for
-  long-form text — Thinking, Vision, Journal entries, case-study prose.
-- **Wide container** (`container-wide`): `max-width: 88rem` (1408px). Used for page shells, Home
-  hero, Works index, art/visual moments.
-- Container horizontal padding: `clamp(1.5rem, 1rem + 4vw, 4rem)`.
-- Layout grid inside `container-wide`: 12 columns, `gap: clamp(1rem, 0.75rem + 1.5vw, 2rem)`.
-  Most pages use 6–8 of the 12 columns for text, leaving asymmetric margins — avoid centering
-  everything at max-width, asymmetry reads as editorial rather than templated.
-- No card-grid dashboards. Works and Journal indices are stacked editorial lists with generous
-  vertical rhythm, not a tile grid of equal-sized boxes.
+- `--space-section: clamp(4rem, 3rem + 5vw, 7rem)` — tighter than the old editorial rhythm.
+- `--space-section-sm: clamp(2.5rem, 2rem + 3vw, 4.5rem)`
+- `container-prose`: `max-width: 42rem` — reading column, unchanged concept.
+- `container-wide`: `max-width: 90rem` — slightly wider than before; technical layouts want the
+  extra width for coordinate columns and label rails.
+- Background grid: a faint fixed graph-paper grid (`64px` cells, `border` color, ~4% opacity) is
+  a site-wide texture, not a per-component decoration — apply it once on `body`.
+- No cards, no rounded blobs. The replacement device is the **corner-bracket frame** (see below).
 
 ## Component inventory
 
-Built in `src/components/ui/`, composed by `src/features/*`, never touched directly inside
-`src/app/*` route files beyond composition.
+### Corner-bracket frame (new — replaces "card" as the default container)
+Four short `border` segments at each corner of a panel, echoing blueprint/engineering-drawing
+convention, instead of a full bordered box or shadowed card. Panel content sits on `surface`
+inside a full hairline border; the corner brackets in `bronze` are the only accent. This is the
+default container for anything that would previously have been a `Card`.
 
-### Container
-Wraps content at `container-prose` or `container-wide` with responsive padding. Props: `size:
-"prose" | "wide"`, `as` (polymorphic element).
-
-### Grid
-Thin wrapper over the 12-column CSS grid described above. Props: `cols`, `gap`.
-
-### Section
-Vertical rhythm primitive — applies `--space-section` (or `-sm`) as block padding, optional
-`hairline` top border, optional background (`paper` vs `paper-raised`).
-
-### Typography primitives
-`Display`, `Heading`, `Body`, `Caption` — thin wrappers that apply the type-scale tokens above via
-a fixed `as`/`size` prop combination, so no raw `text-*` Tailwind classes get scattered through
-page code. `Display` and `Heading` accept an `italic` prop mapped to Fraunces italic for emphasis.
+### Typography primitives (`Display`, `Heading`, `Body`, `Caption`)
+Same component API as before — only the underlying tokens changed. `Caption` now doubles as the
+mono telemetry-label style (`mono-label`/`mono-data`).
 
 ### Button
-Two variants only: `primary` (ink text, hairline border, fills to `ink`/`paper-raised` on hover —
-no accent-colored buttons) and `ghost` (text + arrow, no border, accent color on hover). No
-gradient, shadow, or icon-heavy buttons. Buttons are rare on this site by design (Home explicitly
-has none) — most calls to action are text links.
+Same two-variant API (`primary`, `ghost`) carried over; re-skinned to the graphite palette.
+`primary` = hairline border, `mono-label`-styled text, fills to `surface-raised` on hover.
+`ghost` = text + arrow, `slate` on hover. Never a bronze-filled button — bronze doesn't fill, it
+marks.
 
-### Card
-Used sparingly (e.g. Journal entry preview rows, Works index rows). Hairline border, no shadow,
-no rounded-corner-heavy styling — corners at most `rounded-sm`. Hover state is a subtle background
-shift to `paper-raised` plus the accent-colored title, not a lift/shadow effect.
+### Navigation (Mission Control language)
+Text-only nav using mission-planning vocabulary as **labels, not decoration**: the current orbit
+shows a `mono-label` coordinate reference (e.g. `ORBIT 00 · IDENTITY`), transitioning between
+orbits is described internally as "docking," and there's a small persistent status readout
+(current orbit / total orbits) in mono type. This is real content the labels communicate, not
+cosmetic flourish — see `BRAND.md`: "if a visitor notices the nav before they notice the
+content, it's overbuilt." No dashboard gauges, no dense telemetry walls.
 
-### Navigation (Header/Nav/MobileNav)
-Fixed, minimal, text-only nav — no icons next to labels. Six items: Home, Thinking, Works,
-Journal, Vision, Collaborate. Mobile nav is a full-height overlay (not a slide-out drawer with a
-hamburger doing a lot of visual work) with the same typographic hierarchy as desktop, just larger.
+### GravityField (new — signature R3F moment #1)
+A single contained Three.js scene: a deformed-plane grid (vertex displacement, distance-based
+falloff toward a bronze singularity) behind the Identity block on Orbit Zero. Settles after the
+initial reveal — this is a moment, not ambient wallpaper. Full behavior spec in
+[`MOTION.md`](./MOTION.md).
 
-### Footer
-Minimal: name, the two venture lines (Radioactive Labs / Fractal Leaves & Co.), a repeat of the
-nav as text links, and a copyright line. No social icon row unless real links exist — an empty
-icon row reads as a template.
+### Constellation Graph (spec only — built when Orbit Four/Knowledge is implemented)
+Node-link graph, R3F-driven, reused for both the Orbit One discipline chain and the Orbit Four
+Knowledge Engine with different data. Every node is a real focusable link underneath the visual
+graph — the graph is a progressive enhancement over a semantic list, never the only way to reach
+the content. Not built this pass; documented now so the data model and accessibility contract are
+decided before implementation.
 
-### Art primitives (`src/components/art/`)
-Procedural SVG/canvas components — no raster images, no stock photography anywhere in the system.
-Driven by math (topology, fluid dynamics, wave propagation), parameterized so the same primitive
-can be reused with different seeds/palettes per page. Always respect `prefers-reduced-motion` —
-static frame if motion is disabled, not a stripped-down replacement image.
+### Docking transition (spec only — built when Orbit Three/Research is implemented)
+The camera-move effect for entering/leaving a Research entry: accelerates leaving the index,
+decelerates arriving at the entry ("docking"), and reverses symmetrically on exit. GSAP-driven,
+not R3F — this is a 2D/CSS transform effect that borrows orbital *language*, not literal 3D flight.
 
-## Iconography
+## 3D scoping — exactly four signature moments
 
-None beyond what's functionally necessary (e.g. a menu-close glyph, an external-link arrow). No
-decorative icon sets, no skill/technology badges — this is explicitly forbidden by the brief.
+Per the brief: **95% of the interface is HTML, CSS, SVG, and GSAP.** R3F is reserved for:
 
-## Accessibility baseline (see also `MOTION.md`)
+1. **Hero gravity interaction** (Orbit Zero → One) — built this pass. One scene, settles after
+   intro, never full-screen-persistent.
+2. **Knowledge graph** (Orbit Four) — one reusable graph component, two data sets. Not built this
+   pass.
+3. **Docking transitions** (Orbit Three) — see above; on reflection this is executed in GSAP/CSS
+   transforms, not a literal 3D flight scene, since a real camera-fly-through per project would be
+   the single biggest performance and motion-sickness risk in the whole system. Documented here as
+   a deliberate scope correction from the original four-item list — orbital *language*, not a
+   fourth R3F scene.
+4. **Orbital position indicator** (persistent, in nav) — built as **lightweight SVG/CSS**, not
+   R3F. A persistent 3D canvas mounted on every route is a real performance and battery cost for
+   something that's on-screen 100% of the time; the mission-planning *language* in the nav (§
+   Navigation above) delivers the same brand signal without that cost. This is a deliberate
+   substitution — flagged rather than silently made, since the original brief listed "orbital
+   navigation" under R3F usage.
 
-- Color contrast: body text against `paper`/`paper-raised` must clear WCAG AA (4.5:1) in both
-  modes — the values above were chosen with this in mind; re-check if you adjust them.
-- All interactive elements reachable and operable by keyboard, with a visible focus ring using
-  `accent` at sufficient contrast (not just a color shift — an actual outline).
-- Semantic HTML first: `<nav>`, `<main>`, `<article>`, `<section>`, heading levels in strict order
-  per page. No `<div>` soup standing in for structure.
-- Every non-decorative image/art primitive has meaningful `alt` or `aria-hidden` if purely
-  ornamental.
+Net: **two real R3F scenes** (gravity field, knowledge graph), not four. This is the call that
+keeps the Performance 95+ target realistic — see `MOTION.md` for the reduced-motion and fallback
+behavior each one needs.
+
+## Accessibility baseline
+
+- Contrast: `text` on `graphite`/`surface` and `text-muted` on the same grounds must clear WCAG
+  AA — verified against the hex values above.
+- Every 3D/graph interaction is a progressive enhancement over real semantic HTML underneath —
+  nav is a real `<nav>` with real links regardless of the coordinate-label styling; the knowledge
+  graph is a real list of links underneath the visual graph.
+- Focus states use `slate-bright` as a visible outline, not just a color shift.
+- `prefers-reduced-motion` is handled per signature moment individually — see `MOTION.md`.
