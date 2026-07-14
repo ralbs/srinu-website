@@ -9,88 +9,115 @@ The site pivoted from an editorial-journal visual direction to **Project ORBIT**
 mechanics hybrid combining Mission Control (navigation language), Gravity Field (one signature
 philosophical hero moment), and Constellation Graph (the Knowledge Engine). See `docs/BRAND.md`
 for the full direction. **Architecture is unaffected**: Feature-Sliced folders, the content layer,
-the async adapter pattern all carry forward unchanged. Visual system, IA, and most page content
-are being rebuilt on top of that unchanged foundation.
+the async adapter pattern all carry forward unchanged.
 
-## Phase 0 — Foundations ✅ complete (architecture only — visual system superseded)
+## Priority order notice (current)
+
+**Page implementation is paused.** Before rebuilding Thinking, Research, Vision, Mission Log/
+Knowledge, or Collaborate, the Experience Layer — five signature interaction systems plus the
+Signature Opening — gets built and verified, each independently prototyped before integration.
+A design review of all five follows before page work resumes. This section supersedes the phase
+numbering below it until that review happens; see "The Experience Layer" for current status.
+
+## Phase A — Foundations ✅ complete (architecture only — visual system superseded)
 
 - [x] Scaffold: Next.js 16, TypeScript strict, Tailwind v4, App Router, ESLint flat config.
 - [x] Content layer: `src/types/content.ts`, `src/content/data/*`, `src/content/index.ts` adapters.
 - [x] Feature-Sliced folder structure (`components/ui`, `components/layout`, `components/motion`,
-      `features/*`, `content/`, `types/`, `lib/`, `hooks/`).
-- [x] Original editorial-journal visual system, pages, and docs — **superseded by Phase 0.5**, kept
-      in git history, not deleted from the working tree until each page is rebuilt (see below).
+      `components/three`, `features/*`, `content/`, `types/`, `lib/`, `hooks/`).
+- [x] Original editorial-journal visual system, pages, and docs — superseded, kept in git history,
+      not deleted from the working tree until each page is rebuilt.
 
-## Phase 0.5 — Project ORBIT pivot ⏳ in progress
+## Phase B — Project ORBIT pivot ✅ complete
 
 - [x] Three creative explorations produced and reviewed (Mission Control / Gravity Field /
       Constellation Graph) before any production UI was touched.
 - [x] Hybrid direction chosen and roles assigned by Srinu.
 - [x] `docs/BRAND.md`, `DESIGN_SYSTEM.md`, `MOTION.md`, `CONTENT_GUIDE.md`, `CASE_STUDIES.md`
       rewritten for the hybrid direction.
-- [ ] New dependencies installed: `three`, `@react-three/fiber`, `@react-three/drei`, `gsap`.
-      Geist added to the local type system alongside General Sans/IBM Plex Mono.
-- [ ] Design tokens rebuilt in `globals.css` (graphite/silver/warm-white/bronze/slate, Geist type
-      scale, mission-doc utilities).
-- [ ] Header/Nav/Footer rebuilt in Mission Control navigation language.
-- [ ] GSAP-based motion primitives for new components (orbital easing tokens, reduced-motion
-      handling) — Framer Motion stays in place for not-yet-rebuilt pages, see below.
-- [ ] GravityField signature R3F moment built for Orbit Zero → One.
-- [ ] Home page (Orbit Zero — Identity) rebuilt, no visual elements reused from the editorial
-      version.
-- [ ] Build/lint/visual verification.
+- [x] New dependencies installed: `three`, `@react-three/fiber`, `@react-three/drei`, `gsap`,
+      `@gsap/react`. Geist added to the local type system alongside General Sans/IBM Plex Mono.
+- [x] Design tokens rebuilt in `globals.css` (graphite/silver/warm-white/bronze/slate, Geist type
+      scale, mission-doc utilities) — legacy token names repointed rather than renamed, so
+      not-yet-rebuilt pages inherit the new palette/fonts automatically.
+- [x] Header/Nav/Footer rebuilt in Mission Control navigation language (coordinate-indexed nav).
+- [x] GSAP-based motion primitives for new components — Framer Motion stays in place for
+      not-yet-rebuilt pages.
+- [x] Home page (Orbit Zero — Identity) rebuilt around the Signature Opening Experience (see
+      Experience Layer below) — no visual elements reused from the editorial version.
+- [x] Build/lint/visual verification at every commit (Playwright-driven, not just build+lint) —
+      caught and fixed real bugs: a hydration mismatch under reduced motion, a broken Lenis↔
+      ScrollTrigger scroll-fade sync, an R3F v9 JSX tag-registry issue (`threeLine`), and the
+      global `JSX.IntrinsicElements` pollution from `@react-three/fiber` breaking the polymorphic
+      `as` prop pattern.
 
-**Deliberate scope correction made during this phase** (documented in `DESIGN_SYSTEM.md`): the
-original hybrid brief listed four R3F usages including "orbital navigation." That's built as
-lightweight SVG/CSS instead — a persistent 3D canvas on every route is a real performance/battery
-cost for something on-screen 100% of the session, and the mission-planning *language* in the nav
-delivers the same brand signal without it. Net two real R3F scenes (gravity field, knowledge
-graph), not four — keeps the Performance 95+ target realistic.
+**Not yet rebuilt:** Curiosity (Orbit One, new), Thinking (Orbit Two register pass), Research
+(Orbit Three), Knowledge (Orbit Four), Vision (Orbit Five register pass), Collaborate. These pages
+currently render in the old editorial visual system but inherit the new Header/Footer/tokens —
+expected mid-migration state, not a bug. Blocked on the Experience Layer review below.
 
-**Not in this phase, by design:** Curiosity (Orbit One), Thinking (Orbit Two) register pass,
-Research (Orbit Three) rebuild + docking transitions, Knowledge Engine (Orbit Four) + constellation
-graph, Vision (Orbit Five) register pass, Collaborate reskin. These pages currently still render
-in the old editorial visual system with the old Header/Footer/tokens — they will look inconsistent
-with the new Home page until their own phase lands. That's an expected mid-migration state, not a
-bug.
+## The Experience Layer (current priority)
 
-## Phase 1 — Curiosity (Orbit One) + Thinking/Vision register pass
+Five signature interaction systems, each prototyped independently before integration, per
+Srinu's explicit process. A design review follows all five; page implementation resumes only
+after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer" section.
 
+- [x] **Phase 0 — Signature Opening Experience.** `src/components/three/opening/`. Nine domains
+      of thought arriving on real Keplerian orbits, connecting into clusters, camera settling
+      back — ~19s, skippable, with reduced-motion and no-WebGL fallbacks. This **is** Orbit
+      Zero's hero now, superseding the simpler `GravityField` component (unused but kept — a
+      candidate for reuse elsewhere).
+- [ ] **Phase 1 — Orbital Atlas.** Site navigation as orbital bodies rather than links. Prototype
+      independently before integrating.
+- [ ] **Phase 2 — Knowledge Graph.** Books/papers/fields/projects/principles/people, fully
+      connected. Hover, focus, zoom, search, animated relationships, cluster expansion.
+- [ ] **Phase 3 — Docking Transition.** Orbital-transfer camera move + slow docking on entering a
+      destination, undocking on return. Prototype independently; likely shared by the Atlas, the
+      Knowledge Graph, and Research entries.
+- [ ] **Phase 4 — Mission Control HUD.** Coordinate labels, mission identifiers, reference grid,
+      trajectory indicators, subtle telemetry — a restrained component language, not a dashboard.
+- [ ] **Phase 5 — Procedural Illustration System.** Reusable generative illustration library
+      (orbital trajectories, gravity fields, vector fields, topological surfaces, contour maps,
+      wave propagation, engineering diagrams) for use throughout the site.
+- [ ] **Design review** of all five systems together, before page implementation resumes.
+
+**Scope note on R3F usage:** the earlier "exactly two R3F scenes" budget (documented during
+Phase B) is superseded by this explicit five-system brief — Atlas, Knowledge Graph, and Docking
+Transition may all touch R3F. Performance scoping gets revisited per system as each is built, not
+pre-decided in the abstract.
+
+## Page Implementation (blocked on Experience Layer review)
+
+Renumbered from the earlier phase sequence to avoid colliding with the Experience Layer's own
+Phase 0–5 above. Nothing in this section starts until that review completes.
+
+### Page Phase 1 — Curiosity (Orbit One) + Thinking/Vision register pass
 Build the new Curiosity orbit (content brief in `CONTENT_GUIDE.md` — thematic, not
 autobiographical, per the no-fabrication rule). Rebuild Thinking and Vision on the new tokens/
-chrome; existing copy is reusable content, needs a voice-register pass (tighter, more
-declarative) rather than a rewrite.
+chrome; existing copy is reusable content, needs a voice-register pass, not a rewrite.
 
-## Phase 2 — Research (Orbit Three)
+### Page Phase 2 — Research (Orbit Three)
+Rebuild Works → Research: mission-station index, the Docking Transition system (Experience Layer
+Phase 3), updated dossier template (`docs/CASE_STUDIES.md`). Still blocked on Srinu supplying real
+source material for AQMS Intelligence Platform, TED Media Engineering, Engineering Design,
+Leadership — the structural rebuild can happen before that content arrives.
 
-Rebuild Works → Research: mission-station index, docking transition (GSAP, see `MOTION.md`),
-updated dossier template (`docs/CASE_STUDIES.md`). Still blocked on Srinu supplying real source
-material for AQMS Intelligence Platform, TED Media Engineering, Engineering Design, Leadership —
-the structural rebuild can happen before that content arrives, using the same honest-empty-state
-pattern as before.
+### Page Phase 3 — Knowledge (Orbit Four)
+Wires the Experience Layer's Knowledge Graph (Phase 2) into a real page with real content. Blocked
+on Srinu having Journal/Reading List entries to populate it with, though the graph infrastructure
+itself doesn't need to wait.
 
-## Phase 3 — Knowledge Engine (Orbit Four)
-
-The biggest remaining design-and-build item. Requires: a content model for graph nodes/edges
-(design before implementation, not inline), the Constellation Graph R3F component (reused from
-Orbit One's discipline chain if that pattern proves out), a real semantic-list fallback for
-accessibility. Blocked on Srinu having Journal/Reading List entries to populate it with, though
-the graph infrastructure itself doesn't need to wait.
-
-## Phase 4 — Collaborate reskin + Sanity CMS migration
-
+### Page Phase 4 — Collaborate reskin + Sanity CMS migration
 Collaborate gets the new visual system (low effort — it's deliberately simple). Sanity migration
 unchanged in substance from the original plan: Srinu creates a project/dataset, schemas mirror
 `src/types/content.ts`, `src/content/index.ts` adapters get swapped internally, no component
 changes required.
 
-## Phase 5 — Production Hardening
-
+### Page Phase 5 — Production Hardening
 - Full metadata/OG image coverage per route, sitemap.xml, robots.txt.
 - Accessibility audit against `docs/DESIGN_SYSTEM.md`'s baseline.
 - Lighthouse targets: Performance 95+, Accessibility 100, Best Practices 100, SEO 100 on every
-  route — the two-R3F-scene scope correction in Phase 0.5 exists specifically to keep this
-  realistic.
+  route.
 - Deploy to Vercel, connect custom domain.
 
 ## Explicitly out of scope / rejected
@@ -100,5 +127,5 @@ changes required.
 - Stock photography anywhere.
 - Literal space/sci-fi imagery (planets, astronauts, rockets, starfields, HUD-glow) — see
   `BRAND.md`'s "what this is not."
-- A persistent full-screen 3D effect running for the whole session.
-- More than two real R3F scenes (see Phase 0.5's scope correction).
+- A persistent full-screen 3D effect running for the whole session (the Signature Opening settles
+  and stops; it doesn't loop as ambient wallpaper).

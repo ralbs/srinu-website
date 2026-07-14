@@ -50,26 +50,67 @@ Never hand-write a duration or easing string inline — import from here. If a m
 easing curve not listed, add it here first with a one-line comment on which physical event it's
 standing in for.
 
-## The two R3F signature moments
+## The Experience Layer (Phase 0–5)
 
-### GravityField (Orbit Zero → One)
-- Plays **once**, on load/first scroll into view. The grid dips toward the singularity over
-  ~1.2s with `easing.settle`, then holds nearly still — a slow ambient drift (`amplitude ±3%`,
-  ~6s cycle) is the only ongoing motion, imperceptible unless stared at.
-- As the visitor scrolls from Orbit Zero into Orbit One, the field's intensity fades to zero over
-  the scroll distance of that transition — it does not persist as a full-screen effect past that
-  point. This is the one-signature-moment constraint from the brief, enforced in code via scroll
-  progress, not a fixed timer.
-- Reduced motion: renders its final settled frame immediately, no intro animation, no ambient
-  drift. Still visually present — a static gravity-well image is not a loss of content.
-- Low-power / mobile: same reduced-motion fallback additionally applies below a device/viewport
-  threshold (see implementation) — this is a performance necessity, not optional polish.
+Superseding the earlier "exactly two R3F scenes" budget — the brief now calls for a richer set
+of signature systems, built and verified independently before integration, with a design review
+after all five. Status tracked in `ROADMAP.md`.
 
-### Knowledge Graph (Orbit Four — not built this pass)
+### Signature Opening Experience (Orbit Zero) — built
+`src/components/three/opening/`. An empty graphite screen, a name, then nine domains of thought
+arriving one by one on real Keplerian orbits (`src/lib/orbital-mechanics.ts` — elliptical motion,
+focus at the origin, non-uniform angular speed per Kepler's second law, not a decorative circular
+loop), connecting into clusters, before the camera settles back. ~19s end to end.
+
+- One master GSAP timeline (`genesisTimeline.ts`) drives both DOM opacity (name/epigraph/roles)
+  and a plain mutable `GenesisState` object read every frame inside the R3F scene — see
+  `genesisState.ts`. Orbital motion runs at a fast "preview" time-scale early on, easing down to
+  real speed by the time the sequence completes, so arcs are visibly readable within seconds
+  rather than needing each node's full 20–40s real period.
+- Hover applies a small, radius-limited, distance-decayed pull on nearby nodes toward the
+  hovered one ("gravitational influence") — capped strength, never dramatic.
+- Click focuses a node (scale + label, GSAP-free — instant per the current no-destination-page
+  reality, see `CONTENT_GUIDE.md`); clicking empty space or another node undocks it. This will
+  route to a real destination once Phase 1 (Orbital Atlas) defines the node→page mapping.
+- **Skip control**: always present during the sequence, jumps the timeline to `progress(1)`
+  instantly. Never required to reach content — Header/Footer nav is separate DOM, always
+  interactive throughout.
+- Reduced motion: orbital time is frozen (each node rests at its designed `phase` angle — a
+  deliberately composed static arrangement, not an arbitrary freeze-frame), hover perturbation is
+  skipped, and the whole DOM/3D state jumps straight to `applySettledState()`. Click-to-focus
+  still works — it's user-initiated, not autonomous motion.
+- No-WebGL: `useHasWebGL` (real context-probe, not a viewport guess) swaps the Canvas for
+  `GenesisStaticFallback.tsx` — pure SVG, same data, same math, same settled composition.
+- This **is** the Hero moment for Orbit Zero, superseding the simpler `GravityField` component
+  (still present, unused — a candidate for reuse elsewhere, e.g. a smaller moment on Vision).
+
+### Orbital Atlas (Phase 1 — navigation) — not built yet
+Sections as orbital bodies rather than links. Prototype independently before integrating, per
+the brief.
+
+### Knowledge Graph (Phase 2 / Orbit Four) — not built yet
+Books, papers, fields, projects, principles, people — one connected graph. Hover, focus, zoom,
+search, animated relationships, cluster expansion.
 - Idle state: gentle near-static drift (force-simulation resting state), not a spinning toy.
 - Focus/hover on a node: connected edges pulse once, `duration.fast`, `easing.insertion`.
 - Reduced motion: nodes render at fixed positions, no idle drift; focus/hover still pulses edges
   once (state changes stay visible, only continuous/ambient motion is cut).
+
+### Docking Transition (Phase 3) — not built yet
+Entering a Research/Atlas destination: orbital transfer, slow docking, natural expansion.
+Leaving: undocking. Prototype independently before integrating. Supersedes the earlier CSS-only
+scope correction for this transition — the brief has since dedicated a full phase to it, so the
+fuller 3D camera-transfer treatment is back in scope; revisit `DESIGN_SYSTEM.md`'s 3D-count
+framing when this is actually built.
+
+### Mission Control HUD (Phase 4) — not built yet
+Coordinate labels, mission identifiers, reference grid, trajectory indicators, subtle telemetry
+as a restrained component language — not a dashboard.
+
+### Procedural Illustration System (Phase 5) — not built yet
+Reusable generative illustration library (orbital trajectories, gravity fields, vector fields,
+topological surfaces, contour maps, wave propagation, engineering diagrams) for use throughout
+the site, not just Orbit Zero.
 
 ## 2D / GSAP motion patterns
 

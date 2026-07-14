@@ -129,29 +129,38 @@ The camera-move effect for entering/leaving a Research entry: accelerates leavin
 decelerates arriving at the entry ("docking"), and reverses symmetrically on exit. GSAP-driven,
 not R3F — this is a 2D/CSS transform effect that borrows orbital *language*, not literal 3D flight.
 
-## 3D scoping — exactly four signature moments
+## 3D scoping
 
-Per the brief: **95% of the interface is HTML, CSS, SVG, and GSAP.** R3F is reserved for:
+**Superseded by the Experience Layer brief** (see `ROADMAP.md`) — the earlier "exactly two R3F
+scenes" budget below was correct for the Phase B pivot, but Srinu has since asked for five
+independent experience systems (Orbital Atlas, Knowledge Graph, Docking Transition, Mission
+Control HUD, Procedural Illustrations) plus the Signature Opening, several of which may
+legitimately touch R3F. Kept here for the reasoning it still contributes; scope gets revisited
+per-system as each is built, not pre-decided in the abstract.
 
-1. **Hero gravity interaction** (Orbit Zero → One) — built this pass. One scene, settles after
-   intro, never full-screen-persistent.
-2. **Knowledge graph** (Orbit Four) — one reusable graph component, two data sets. Not built this
-   pass.
-3. **Docking transitions** (Orbit Three) — see above; on reflection this is executed in GSAP/CSS
-   transforms, not a literal 3D flight scene, since a real camera-fly-through per project would be
-   the single biggest performance and motion-sickness risk in the whole system. Documented here as
-   a deliberate scope correction from the original four-item list — orbital *language*, not a
-   fourth R3F scene.
-4. **Orbital position indicator** (persistent, in nav) — built as **lightweight SVG/CSS**, not
-   R3F. A persistent 3D canvas mounted on every route is a real performance and battery cost for
-   something that's on-screen 100% of the time; the mission-planning *language* in the nav (§
-   Navigation above) delivers the same brand signal without that cost. This is a deliberate
-   substitution — flagged rather than silently made, since the original brief listed "orbital
-   navigation" under R3F usage.
+**95% of the interface is HTML, CSS, SVG, and GSAP** remains the governing principle regardless —
+R3F earns its place per signature moment, never by default.
 
-Net: **two real R3F scenes** (gravity field, knowledge graph), not four. This is the call that
-keeps the Performance 95+ target realistic — see `MOTION.md` for the reduced-motion and fallback
-behavior each one needs.
+Built so far:
+
+1. **Signature Opening Experience** (Orbit Zero) — `src/components/three/opening/`. One scene,
+   nine nodes on real Keplerian orbits, settles after ~19s, never persists as ambient wallpaper.
+   Full detail in `MOTION.md`.
+
+Still to be scoped as each is built (Experience Layer Phase 1–3):
+
+2. **Orbital Atlas** (navigation) — R3F usage TBD when prototyped independently.
+3. **Knowledge Graph** (Orbit Four) — one reusable graph component, two data sets, R3F-driven.
+4. **Docking Transition** — the brief's fuller description ("camera performs orbital transfer")
+   argues for a real 3D camera move here, revisiting the earlier GSAP/CSS-only scope correction
+   made during Phase B. Decide when this is actually prototyped (Experience Layer Phase 3), not
+   here in the abstract.
+
+The persistent-nav "orbital position indicator" from the original hybrid brief stays **lightweight
+SVG/CSS, not R3F** — a persistent 3D canvas mounted on every route is a real performance/battery
+cost for something on-screen the whole session, and the mission-planning *language* in the nav
+(§ Navigation above) delivers the same brand signal without it. This specific substitution is
+unaffected by the Experience Layer expansion.
 
 ## Accessibility baseline
 
