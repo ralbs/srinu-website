@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { fontDisplay, fontBody, fontMono } from "@/lib/fonts";
 import { PageShell } from "@/components/layout";
+import { SmoothScrollProvider } from "@/components/motion";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,7 +24,9 @@ export default function RootLayout({
       className={`${fontDisplay.variable} ${fontBody.variable} ${fontMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <PageShell>{children}</PageShell>
+        <SmoothScrollProvider>
+          <PageShell>{children}</PageShell>
+        </SmoothScrollProvider>
       </body>
     </html>
   );
