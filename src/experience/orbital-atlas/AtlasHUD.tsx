@@ -1,0 +1,56 @@
+"use client";
+
+import { ZOOM_LEVEL_LABEL, type ZoomLevel } from "./atlasState";
+import { orbitalBodies } from "./atlasData";
+
+export interface AtlasHUDProps {
+  zoomLevel: ZoomLevel;
+  selectedBodyId: string | null;
+  hoveredBodyId: string | null;
+}
+
+/**
+ * Mission-planning overlay, not a dashboard — coordinate labels and plain-language hints only,
+ * no gauges or dense telemetry walls. See docs/MOTION.md's Mission Control HUD notes.
+ */
+export function AtlasHUD({ zoomLevel, selectedBodyId, hoveredBodyId }: AtlasHUDProps) {
+  const selected = orbitalBodies.find((b) => b.id === selectedBodyId);
+  const hovered = orbitalBodies.find((b) => b.id === hoveredBodyId);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 p-6">
+      <div className="flex items-start justify-between">
+        <div className="flex flex-col gap-1">
+          <span className="mono-label text-bronze-bright">{ZOOM_LEVEL_LABEL[zoomLevel]}</span>
+          {selected ? (
+            <span className="mono-label text-text-muted">Destination &middot; {selected.label}</span>
+          ) : hovered ? (
+            <span className="mono-label text-text-muted">Nearby &middot; {hovered.label}</span>
+          ) : (
+            <span className="mono-label text-text-muted">No destination selected</span>
+          )}
+        </div>
+        <div className="flex flex-col items-end gap-1 text-right">
+          <span className="mono-label text-text-muted">Scroll &middot; adjust altitude</span>
+          <span className="mono-label text-text-muted">Click a body &middot; approach</span>
+          <span className="mono-label text-text-muted">Click empty space &middot; return</span>
+        </div>
+      </div>
+
+      {selected && (
+        <div className="absolute bottom-6 left-6 flex flex-col gap-1">
+          <span className="mono-label text-text-muted">
+            Relationship strength &middot; {(selected.relationshipStrength * 100).toFixed(0)}%
+          </span>
+          <span className="mono-label text-text-muted">
+            Orbital radius &middot; {selected.radiusAU.toFixed(2)} AU
+          </span>
+        </div>
+      )}
+
+      <div className="absolute bottom-6 right-6">
+        <span className="mono-label text-text-muted">Prototype &middot; not integrated</span>
+      </div>
+    </div>
+  );
+}

@@ -1,8 +1,36 @@
-# Performance — Signature Opening Experience
+# Performance — Experience Layer
 
-Measured, not estimated, per Srinu's explicit instruction. Methodology, raw numbers, and the two
-real limitations of that methodology are all below — nothing here is inferred from "the scene
-looks cheap."
+Measured, not estimated, per Srinu's explicit instruction. Methodology, raw numbers, and honest
+limitations — nothing here is inferred from "the scene looks cheap." Covers the Signature
+Opening (Phase 0) and the Orbital Atlas (Phase 1).
+
+## Orbital Atlas (Phase 1) — same methodology as below
+
+| | Desktop (real GPU, no throttle) | Mobile-emulated (4× CPU throttle, mobile UA) |
+|---|---|---|
+| Frame time avg | 16.76ms (~59.7fps) | 27.27ms (~36.7fps) |
+| Frame time p95 | 16.80ms | 33.40ms |
+| Frame time max | 100ms | **1049.9ms (a full-second stall)** |
+| CPU busy | ~11% of window | ~86% of window |
+
+**This is measurably heavier than the Opening experience under the identical throttle** (which
+held ~58fps / ~51% CPU busy at 4×). Desktop is fine — effectively locked 60fps. The honest
+concern is the throttled/mobile number and especially that one-second stall, which the Opening
+never produced under the same test conditions.
+
+Plausible cause, not yet confirmed by profiling deep enough to be certain: the Atlas runs
+continuous per-frame camera smoothing (position + `fov` + `lookAt`, every frame, every zoom
+level) on top of 6 bodies' orbital position updates, and none of that camera math is currently
+gated by `useDeviceQualityTier` — only geometry (orbit segment count) and hover perturbation are.
+The stall likely lands on a zoom-level transition (a discrete state change plus a fresh set of
+per-frame camera-target computations kicking in) rather than during steady-state idling.
+
+**Before this replaces real navigation**, not before this design review: gate or simplify the
+camera math per quality tier the same way geometry already is, and re-profile specifically
+around zoom-level transitions (not just steady-state idle) to find exactly where the stall
+originates rather than guessing from aggregate numbers.
+
+## Signature Opening Experience (Phase 0)
 
 ## Methodology
 

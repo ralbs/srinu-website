@@ -77,8 +77,15 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
         explicitly permitted), and real profiling — see `docs/PERFORMANCE.md` (60fps desktop with
         real GPU acceleration confirmed; headless Chromium's default software-rendering trap and
         the unverified "low" quality tier are both documented there, not glossed over).
-- [ ] **Phase 1 — Orbital Atlas.** Site navigation as orbital bodies rather than links. Prototype
-      independently before integrating — in progress.
+- [x] **Phase 1 — Orbital Atlas.** Site navigation as orbital bodies rather than links. Prototyped
+      standalone at `/atlas-prototype` (`src/experience/orbital-atlas/`) — mass/radius authored,
+      orbital period and eccentricity derived (Kepler's third law, relationship strength), five
+      zoom levels with a smoothed/lagged camera, mission-planning HUD. Real profiling done —
+      desktop holds ~60fps; throttled-mobile drops to ~37fps with a one-second stall, measurably
+      worse than the Signature Opening under the identical test (see `docs/PERFORMANCE.md`).
+      Design review presented; awaiting approval before replacing real navigation. Not yet fixed:
+      camera math isn't quality-tiered the way geometry is; keyboard accessibility not yet
+      extended to the Atlas's 7 bodies.
 - [ ] **Phase 2 — Knowledge Graph.** Books/papers/fields/projects/principles/people, fully
       connected. Hover, focus, zoom, search, animated relationships, cluster expansion.
 - [ ] **Phase 3 — Docking Transition.** Orbital-transfer camera move + slow docking on entering a

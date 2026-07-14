@@ -161,13 +161,33 @@ isn't improvised later:
    a screen-reader spot check (VoiceOver or NVDA) confirming each node announces its label and
    docked/undocked state changes.
 
-### Orbital Atlas (Phase 1 — navigation) — not built yet
-Sections as orbital bodies rather than links. Prototype independently before integrating, per
-the brief.
+### Orbital Atlas (Phase 1 — navigation) — prototyped, not integrated
+Standalone preview at `/atlas-prototype` (`src/experience/orbital-atlas/`), not linked from real
+navigation. Seven bodies — Identity (fixed center) plus Curiosity, Thinking, Research, Knowledge,
+Vision, Collaborate orbiting it — replace the idea of a link list with one continuous system the
+visitor travels through.
 
-### Orbital Atlas (Phase 1 — navigation) — not built yet
-Sections as orbital bodies rather than links. Prototype independently before integrating, per
-the brief.
+- **Mechanics are derived, not assigned.** Each body's `mass` and `radiusAU` are the only
+  hand-authored inputs (an editorial call about which sections sit closer to Identity). Orbital
+  period comes from Kepler's third law (`T = k·√(a³/M)`); eccentricity comes from
+  `relationshipStrength` (stronger tie → more circular orbit). Neither is independently tuned
+  per body — see `atlasData.ts`.
+- **Five zoom levels**, not a continuous camera: Far Orbit (idle default) → System Overview
+  (scroll) → Orbit → Docking → Destination (click, click again, click again on the same body).
+  The camera is always smoothed/lagged toward each level's target (`cameraRig.ts`), never an
+  instant cut — same "observer, not presentation camera" behavior as the Signature Opening,
+  including ambient drift while idle at Far Orbit/System Overview (drift stops once a body is
+  deliberately selected, so approach reads as purposeful).
+- **HUD is mission-planning language**, not a dashboard: current zoom level, selected body's
+  relationship strength and orbital radius, plain interaction hints. No gauges, no chrome.
+- **Honest gap, not yet closed**: real profiling (`docs/PERFORMANCE.md`) found throttled-mobile
+  performance measurably worse than the Opening's under the identical test (~37fps vs. ~58fps,
+  with a one-second stall observed) — the per-frame camera math isn't yet gated by
+  `useDeviceQualityTier` the way orbit-path geometry is. Flagged for the Phase 1 design review;
+  needs fixing before this replaces real navigation.
+- **Keyboard accessibility**: not yet extended to the Atlas's 7 bodies. The architecture planned
+  for the Signature Opening (above) is the intended pattern to reuse here, not yet duplicated
+  over.
 
 ### Knowledge Graph (Phase 2 / Orbit Four) — not built yet
 Books, papers, fields, projects, principles, people — one connected graph. Hover, focus, zoom,
