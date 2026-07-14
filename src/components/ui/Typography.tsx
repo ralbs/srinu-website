@@ -1,5 +1,6 @@
-import type { ElementType, ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef } from "react";
 import { cn } from "@/lib/utils";
+import type { PolymorphicTag } from "@/lib/polymorphic";
 
 const displaySizes = {
   "2xl": "text-display-2xl",
@@ -11,7 +12,7 @@ const displaySizes = {
 export interface DisplayProps extends ComponentPropsWithoutRef<"h1"> {
   size?: keyof typeof displaySizes;
   italic?: boolean;
-  as?: ElementType;
+  as?: PolymorphicTag;
 }
 
 /** Editorial serif — hero statements, page titles, pull quotes. Never for UI labels. */
@@ -43,7 +44,7 @@ const headingSizes = {
 
 export interface HeadingProps extends ComponentPropsWithoutRef<"h2"> {
   size?: keyof typeof headingSizes;
-  as?: ElementType;
+  as?: PolymorphicTag;
 }
 
 /** Interface grotesk headings — section labels, card titles, nav-adjacent structure. */
@@ -74,7 +75,7 @@ const bodySizes = {
 export interface BodyProps extends ComponentPropsWithoutRef<"p"> {
   size?: keyof typeof bodySizes;
   muted?: boolean;
-  as?: ElementType;
+  as?: PolymorphicTag;
 }
 
 /** Editorial body copy. Default size is 18px — this is a reading site, not a dashboard. */
@@ -99,7 +100,7 @@ export function Body({
 }
 
 export interface CaptionProps extends ComponentPropsWithoutRef<"span"> {
-  as?: ElementType;
+  as?: PolymorphicTag;
 }
 
 /** Mono, uppercase, letter-spaced — the only home for monospace type. Dates, kinds, labels. */

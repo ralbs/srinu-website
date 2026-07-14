@@ -1,22 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-const QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribe(callback: () => void) {
-  const mql = window.matchMedia(QUERY);
-  mql.addEventListener("change", callback);
-  return () => mql.removeEventListener("change", callback);
-}
-
-function getSnapshot() {
-  return window.matchMedia(QUERY).matches;
-}
-
-function getServerSnapshot() {
-  return false;
-}
+import { useMediaQuery } from "./useMediaQuery";
 
 /**
  * Plain matchMedia implementation for GSAP-driven components — no reason to pull in Framer
@@ -24,5 +8,5 @@ function getServerSnapshot() {
  * components; not-yet-rebuilt pages keep using the Framer-based hook.
  */
 export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
 }
