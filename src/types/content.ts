@@ -31,10 +31,14 @@ export interface SiteSettings {
   socialLinks: SocialLink[];
 }
 
+export type NavItemKind = "orbit" | "utility";
+
 export interface NavItem {
   label: string;
   href: string;
   order: number;
+  /** "orbit" gets a coordinate-reference index in the nav; "utility" (e.g. Collaborate) doesn't. */
+  kind: NavItemKind;
 }
 
 export interface HomeContent {
