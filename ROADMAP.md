@@ -3,21 +3,29 @@
 Phased plan for srinu-website. Update the status markers as phases complete — this file should
 always reflect current reality, not the original plan.
 
-## Phase 0 — Foundations ✅ in progress
+## Phase 0 — Foundations ✅ complete
 
 - [x] Scaffold: Next.js 16, TypeScript strict, Tailwind v4, App Router, ESLint flat config.
 - [x] Local type system: Fraunces, General Sans, IBM Plex Mono self-hosted via `next/font/local`.
 - [x] Documentation: `docs/BRAND.md`, `DESIGN_SYSTEM.md`, `CONTENT_GUIDE.md`, `CASE_STUDIES.md`,
       `MOTION.md`.
 - [x] `CLAUDE.md` + `ROADMAP.md`.
-- [ ] Content layer: `src/types/content.ts`, `src/content/data/*`, `src/content/index.ts` adapters.
-- [ ] Design-system UI primitives: Container, Grid, Section, Typography, Button, Card.
-- [ ] Layout components: Header, Nav, MobileNav, Footer, PageShell.
-- [ ] Motion primitives: Reveal, SmoothScrollProvider, PageTransition, `lib/motion.ts`.
-- [ ] Procedural art primitives (1–2 SVG generative components).
-- [ ] Pages: Home, Thinking, Vision, Collaborate (real copy) — Works, Journal (structural shells,
+- [x] Content layer: `src/types/content.ts`, `src/content/data/*`, `src/content/index.ts` adapters.
+- [x] Design-system UI primitives: Container, Grid, Section, Typography, Button, Card.
+- [x] Layout components: Header, Nav, MobileNav, Footer, PageShell.
+- [x] Motion primitives: Reveal, SmoothScrollProvider, PageTransition, `lib/motion.ts`.
+- [x] Procedural art primitives: ContourField, RippleRings.
+- [x] Pages: Home, Thinking, Vision, Collaborate (real copy) — Works, Journal (structural shells,
       honest empty states).
-- [ ] Green build + lint at every commit.
+- [x] Green build + lint at every commit (17 commits, each independently green).
+- [x] Full visual QA pass (light/dark, desktop/mobile, mobile nav interaction) — caught and fixed
+      one real bug: `MobileNav`'s `fixed inset-0` overlay was nested inside `<header>`, whose
+      `backdrop-blur` established a new containing block, so the overlay only covered the header's
+      own box instead of the viewport. Fixed by portaling the overlay to `document.body`.
+
+**Everything in this repo right now is real, wired-up code — not a scaffold pending
+implementation.** Home/Thinking/Vision/Collaborate carry real (first-draft, where noted) copy;
+Works/Journal are fully functional with honest empty states, not stubs.
 
 ## Phase 1 — Core Pages Refinement
 
