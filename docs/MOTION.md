@@ -56,33 +56,114 @@ Superseding the earlier "exactly two R3F scenes" budget — the brief now calls 
 of signature systems, built and verified independently before integration, with a design review
 after all five. Status tracked in `ROADMAP.md`.
 
-### Signature Opening Experience (Orbit Zero) — built
-`src/components/three/opening/`. An empty graphite screen, a name, then nine domains of thought
-arriving one by one on real Keplerian orbits (`src/lib/orbital-mechanics.ts` — elliptical motion,
-focus at the origin, non-uniform angular speed per Kepler's second law, not a decorative circular
-loop), connecting into clusters, before the camera settles back. ~19s end to end.
+**Experience Registry**: all of it lives under `src/experience/` — `shared/` (orbital math,
+device-quality tiering — cross-system utilities), `gravity/`, `opening/`, `orbital-atlas/`,
+`knowledge-graph/`, `docking/`, `hud/`, `illustrations/` (the last five are stub folders with a
+`README.md` each until their phase starts). This layer must stay independent of page
+implementation — it may depend on `src/content`, `src/lib`, `src/hooks`, `src/types`, and other
+`src/components/*` primitives, but never on `src/app/*` or `src/features/*`; pages consume the
+experience layer, never the reverse. Real, measured performance data lives in
+`docs/PERFORMANCE.md` — reuse that methodology for future systems rather than re-deriving it.
 
-- One master GSAP timeline (`genesisTimeline.ts`) drives both DOM opacity (name/epigraph/roles)
-  and a plain mutable `GenesisState` object read every frame inside the R3F scene — see
-  `genesisState.ts`. Orbital motion runs at a fast "preview" time-scale early on, easing down to
+### Signature Opening Experience (Orbit Zero) — built, revised after Phase 0 review
+`src/experience/opening/` (moved from `src/components/three/opening` — see the Experience
+Registry note below). An empty graphite screen, a name, then nine domains of thought becoming
+perceptible one by one on real Keplerian orbits (`src/experience/shared/orbital-mechanics.ts` —
+elliptical motion, focus at the origin, non-uniform angular speed per Kepler's second law, not a
+decorative circular loop), connecting into clusters, before the camera settles back. ~19s end to
+end.
+
+**Discovery, not creation.** The Phase 0 review asked for a philosophical correction: the visitor
+should feel like they're becoming aware of an already-existing system, not watching one get
+built. Concretely:
+- Every orbital path is present at a low baseline opacity (0.05) from t=0, before any node is
+  visible — the structure was already there; "arrival" brightens a node's path, it doesn't draw
+  it from nothing.
+- Node reveal is a quiet fade (`power2.out`, no overshoot) rather than the earlier "pop into
+  existence" (`back.out` overshoot read as something being created).
+
+**Labels are earned, not presented** — Motion → Pattern → Relationships → Meaning → Labels:
+- Nodes start in a neutral, undifferentiated color (`visualStyle.ts`'s `NEUTRAL_NODE_COLOR`) and
+  only take on their cluster identity as connections resolve (`colorProgress` tweens 0→1 starting
+  when edges begin appearing) — color is the visual encoding of "which group," so it arrives with
+  the relationships, not before them.
+- Clicking a node always docks/emphasizes it, but the text label itself is withheld
+  (`state.labelsEarned`) until late in the sequence (~t=17s) — even an early click doesn't jump
+  the queue.
+
+**Camera is an observer, not a presenter.** Continuous small multi-frequency sine drift plus
+exponential-smoothing (lagged, not instant) approach to its pullback target — it's never
+perfectly still and never snaps, so it reads as watching a living system rather than a scripted
+camera move. Reduced motion holds it perfectly still instead (no autonomous motion for those
+users).
+
+**One shared knowledge graph, not a bespoke node list.** Nodes/edges now come from
+`src/types/content.ts`'s `KnowledgeNode`/`KnowledgeEdge` via `getKnowledgeNodes("domain")` /
+`getKnowledgeEdges()` — the same model the Knowledge Graph (Phase 2) will use in full. Orbital
+placement (semi-major axis, eccentricity, inclination, phase, period) is deliberately NOT part of
+that model — a book doesn't have an eccentricity — so `orbitAssignment.ts` derives a
+deterministic, seeded layout from each node's id instead. The visualization now scales to
+however many nodes are in the subset; adding a 10th domain needs no hand-tuning.
+
+**Adaptive quality, not binary on/off** — `useDeviceQualityTier` (real `hardwareConcurrency` /
+`deviceMemory` / mobile-UA heuristic, not a viewport guess) scales DPR cap, orbit-path segment
+count, and whether hover perturbation runs at all. See `docs/PERFORMANCE.md` for a real,
+measured limitation of this: the "low" tier's code path is implemented but unverified from this
+development machine, since those two navigator APIs reflect real host hardware and can't be
+spoofed via user-agent override.
+
+- One master GSAP timeline (`openingTimeline.ts`) drives both DOM opacity (name/epigraph/roles)
+  and a plain mutable `OpeningState` object read every frame inside the R3F scene — see
+  `openingState.ts`. Orbital motion runs at a fast "preview" time-scale early on, easing down to
   real speed by the time the sequence completes, so arcs are visibly readable within seconds
   rather than needing each node's full 20–40s real period.
 - Hover applies a small, radius-limited, distance-decayed pull on nearby nodes toward the
-  hovered one ("gravitational influence") — capped strength, never dramatic.
-- Click focuses a node (scale + label, GSAP-free — instant per the current no-destination-page
-  reality, see `CONTENT_GUIDE.md`); clicking empty space or another node undocks it. This will
-  route to a real destination once Phase 1 (Orbital Atlas) defines the node→page mapping.
+  hovered one ("gravitational influence") — capped strength, never dramatic, and skipped on the
+  "low" quality tier.
+- Click focuses a node (scale + label once earned — see above; GSAP-free interaction, instant per
+  the current no-destination-page reality, see `CONTENT_GUIDE.md`); clicking empty space or
+  another node undocks it. This will route to a real destination once Phase 1 (Orbital Atlas)
+  defines the node→page mapping.
 - **Skip control**: always present during the sequence, jumps the timeline to `progress(1)`
   instantly. Never required to reach content — Header/Footer nav is separate DOM, always
   interactive throughout.
-- Reduced motion: orbital time is frozen (each node rests at its designed `phase` angle — a
-  deliberately composed static arrangement, not an arbitrary freeze-frame), hover perturbation is
-  skipped, and the whole DOM/3D state jumps straight to `applySettledState()`. Click-to-focus
+- Reduced motion: orbital time and camera drift are frozen (each node rests at its designed
+  `phase` angle — a deliberately composed static arrangement, not an arbitrary freeze-frame),
+  hover perturbation is skipped, colors and labels are immediately at their earned end-state
+  (reduced-motion visitors aren't made to wait for information sighted visitors eventually get
+  for free), and the whole DOM/3D state jumps straight to `applySettledState()`. Click-to-focus
   still works — it's user-initiated, not autonomous motion.
 - No-WebGL: `useHasWebGL` (real context-probe, not a viewport guess) swaps the Canvas for
-  `GenesisStaticFallback.tsx` — pure SVG, same data, same math, same settled composition.
+  `StaticFallback.tsx` — pure SVG, same data, same math, same settled composition.
 - This **is** the Hero moment for Orbit Zero, superseding the simpler `GravityField` component
-  (still present, unused — a candidate for reuse elsewhere, e.g. a smaller moment on Vision).
+  (moved to `src/experience/gravity/`, still unused — a candidate for reuse elsewhere, e.g. a
+  smaller moment on Vision).
+
+### Keyboard accessibility architecture — planned now, required before Phase 2
+
+Not implemented yet (explicitly not required before Phase 1), but the plan is decided so it
+isn't improvised later:
+
+1. **Lift focus/hover state out of `OpeningScene`** into `OpeningExperience` (the parent), so it
+   can be driven by something other than pointer events — currently `focusNode`/hover live
+   privately inside the scene component.
+2. **A real, visually-hidden semantic list** (`<ul>` of real `<button>` elements, one per node,
+   `label` = accessible name) rendered alongside the Canvas in normal document/tab order — not
+   `display:none` (which removes it from the accessibility tree and tab order entirely).
+3. **Bidirectional sync**: focusing a list button sets the same `hoveredNodeId`/`focusedNodeId`
+   the 3D scene already reads, so keyboard users get the same gravitational-influence visual
+   feedback and docking behavior mouse users do — not a degraded, text-only alternative.
+4. **Respect the earned-labels gating** — the list's items should become truly interactive
+   (focusable, not just present) at the same point labels are visually earned, or immediately
+   under reduced motion, consistent with the rule above that reduced-motion visitors aren't kept
+   waiting.
+5. **Test plan**: full keyboard-only pass (Tab through all nodes, verify visual sync each time),
+   a screen-reader spot check (VoiceOver or NVDA) confirming each node announces its label and
+   docked/undocked state changes.
+
+### Orbital Atlas (Phase 1 — navigation) — not built yet
+Sections as orbital bodies rather than links. Prototype independently before integrating, per
+the brief.
 
 ### Orbital Atlas (Phase 1 — navigation) — not built yet
 Sections as orbital bodies rather than links. Prototype independently before integrating, per

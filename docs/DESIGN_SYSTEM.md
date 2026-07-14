@@ -143,9 +143,10 @@ R3F earns its place per signature moment, never by default.
 
 Built so far:
 
-1. **Signature Opening Experience** (Orbit Zero) — `src/components/three/opening/`. One scene,
-   nine nodes on real Keplerian orbits, settles after ~19s, never persists as ambient wallpaper.
-   Full detail in `MOTION.md`.
+1. **Signature Opening Experience** (Orbit Zero) — `src/experience/opening/`. One scene,
+   nine nodes on real Keplerian orbits (from the shared knowledge graph — see
+   `types/content.ts`), settles after ~19s, never persists as ambient wallpaper. Real measured
+   performance in `docs/PERFORMANCE.md`; full behavioral detail in `MOTION.md`.
 
 Still to be scoped as each is built (Experience Layer Phase 1–3):
 

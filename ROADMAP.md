@@ -24,7 +24,7 @@ numbering below it until that review happens; see "The Experience Layer" for cur
 - [x] Scaffold: Next.js 16, TypeScript strict, Tailwind v4, App Router, ESLint flat config.
 - [x] Content layer: `src/types/content.ts`, `src/content/data/*`, `src/content/index.ts` adapters.
 - [x] Feature-Sliced folder structure (`components/ui`, `components/layout`, `components/motion`,
-      `components/three`, `features/*`, `content/`, `types/`, `lib/`, `hooks/`).
+      `experience/*` (see below), `features/*`, `content/`, `types/`, `lib/`, `hooks/`).
 - [x] Original editorial-journal visual system, pages, and docs — superseded, kept in git history,
       not deleted from the working tree until each page is rebuilt.
 
@@ -62,13 +62,23 @@ Five signature interaction systems, each prototyped independently before integra
 Srinu's explicit process. A design review follows all five; page implementation resumes only
 after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer" section.
 
-- [x] **Phase 0 — Signature Opening Experience.** `src/components/three/opening/`. Nine domains
-      of thought arriving on real Keplerian orbits, connecting into clusters, camera settling
-      back — ~19s, skippable, with reduced-motion and no-WebGL fallbacks. This **is** Orbit
-      Zero's hero now, superseding the simpler `GravityField` component (unused but kept — a
-      candidate for reuse elsewhere).
+- [x] **Phase 0 — Signature Opening Experience.** `src/experience/opening/`. Nine domains of
+      thought becoming perceptible on real Keplerian orbits, connecting into clusters, camera
+      settling back — ~19s, skippable, with reduced-motion and no-WebGL fallbacks. This **is**
+      Orbit Zero's hero now, superseding the simpler `GravityField` component (moved to
+      `src/experience/gravity/`, unused but kept — a candidate for reuse elsewhere).
+  - [x] Design review presented and approved with fixes: discovery framing (not creation),
+        earned-label progression (Motion → Pattern → Relationships → Meaning → Labels), shared
+        knowledge-graph data model (`types/content.ts`'s `KnowledgeNode`/`KnowledgeEdge`, also
+        the model Phase 2 will use), observer-style camera (drift + inertia, not a presentation
+        camera), adaptive quality tiering (not binary mobile on/off), the Experience Registry
+        restructure (`src/experience/`, this file's own section below), a documented keyboard-
+        accessibility architecture plan (implementation still deferred to before Phase 2, as
+        explicitly permitted), and real profiling — see `docs/PERFORMANCE.md` (60fps desktop with
+        real GPU acceleration confirmed; headless Chromium's default software-rendering trap and
+        the unverified "low" quality tier are both documented there, not glossed over).
 - [ ] **Phase 1 — Orbital Atlas.** Site navigation as orbital bodies rather than links. Prototype
-      independently before integrating.
+      independently before integrating — in progress.
 - [ ] **Phase 2 — Knowledge Graph.** Books/papers/fields/projects/principles/people, fully
       connected. Hover, focus, zoom, search, animated relationships, cluster expansion.
 - [ ] **Phase 3 — Docking Transition.** Orbital-transfer camera move + slow docking on entering a

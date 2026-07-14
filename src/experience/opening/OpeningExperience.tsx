@@ -1,46 +1,58 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { Canvas } from "@react-three/fiber";
 import { gsap } from "@/lib/gsap";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useHasWebGL } from "@/hooks/useHasWebGL";
+import { useDeviceQualityTier, QUALITY_PRESETS } from "@/experience/shared/useDeviceQualityTier";
 import { Container } from "@/components/ui";
-import { OrbitalGenesisScene } from "./OrbitalGenesisScene";
-import { GenesisStaticFallback } from "./GenesisStaticFallback";
-import { createGenesisState, applySettledState } from "./genesisState";
-import { buildGenesisTimeline } from "./genesisTimeline";
-import { genesisNodes, genesisConnections } from "./genesisData";
-import type { Author, HomeContent } from "@/types/content";
+import { OpeningScene } from "./OpeningScene";
+import { StaticFallback } from "./StaticFallback";
+import { createOpeningState, applySettledState } from "./openingState";
+import { buildOpeningTimeline } from "./openingTimeline";
+import type { Author, HomeContent, KnowledgeNode, KnowledgeEdge } from "@/types/content";
 
-export interface SignatureOpeningProps {
+export interface OpeningExperienceProps {
   author: Author;
   content: HomeContent;
+  nodes: KnowledgeNode[];
+  edges: KnowledgeEdge[];
 }
 
 /**
- * Orbit Zero's signature moment — see docs/MOTION.md's Signature Opening spec. An empty screen,
- * a name, then nine domains of thought arriving one by one on real Keplerian orbits, connecting
- * into clusters, before the camera settles back. Never blocks navigation or content: the skip
- * control is always reachable, and reduced-motion / no-WebGL visitors see the same information
- * in its fully-assembled state immediately.
+ * Orbit Zero's signature moment — see docs/MOTION.md's Signature Opening spec. An already-
+ * existing orbital ecosystem the visitor gradually becomes aware of, not one built from nothing:
+ * nine domains of thought on real Keplerian orbits, connecting into clusters, before the camera
+ * settles back. Never blocks navigation or content: the skip control is always reachable, and
+ * reduced-motion / no-WebGL visitors see the same information in its fully-assembled state
+ * immediately.
  */
-export function SignatureOpening({ author, content }: SignatureOpeningProps) {
+export function OpeningExperience({ author, content, nodes, edges }: OpeningExperienceProps) {
   const reduced = usePrefersReducedMotion();
   const hasWebGL = useHasWebGL();
+  const qualityTier = useDeviceQualityTier();
+  const quality = QUALITY_PRESETS[qualityTier];
   const titleGroupRef = useRef<HTMLDivElement>(null);
   const epigraphRef = useRef<HTMLDivElement>(null);
   const rolesRef = useRef<HTMLDivElement>(null);
   const [sequenceDone, setSequenceDone] = useState(false);
-  const stateRef = useRef(createGenesisState(genesisNodes, genesisConnections));
+
+  const nodeIds = useMemo(() => new Set(nodes.map((n) => n._id)), [nodes]);
+  const relevantEdges = useMemo(
+    () => edges.filter((e) => nodeIds.has(e.from) && nodeIds.has(e.to)),
+    [edges, nodeIds],
+  );
+
+  const stateRef = useRef(createOpeningState(nodes, relevantEdges));
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const skipToEnd = reduced || !hasWebGL;
 
   useGSAP(
     () => {
       if (skipToEnd) {
-        applySettledState(stateRef.current, genesisConnections);
+        applySettledState(stateRef.current, relevantEdges);
         [titleGroupRef.current, epigraphRef.current, rolesRef.current].forEach((el) => {
           if (el) el.style.opacity = "1";
         });
@@ -48,11 +60,13 @@ export function SignatureOpening({ author, content }: SignatureOpeningProps) {
         return;
       }
 
-      timelineRef.current = buildGenesisTimeline({
+      timelineRef.current = buildOpeningTimeline({
         nameEl: titleGroupRef.current,
         epigraphEl: epigraphRef.current,
         rolesEl: rolesRef.current,
         state: stateRef.current,
+        nodes,
+        edges: relevantEdges,
         onComplete: () => setSequenceDone(true),
       });
     },
@@ -69,13 +83,19 @@ export function SignatureOpening({ author, content }: SignatureOpeningProps) {
         {hasWebGL ? (
           <Canvas
             camera={{ position: [0, 0, 7.2], fov: 45 }}
-            dpr={[1, 1.75]}
-            gl={{ alpha: true, antialias: true }}
+            dpr={quality.dpr}
+            gl={{ alpha: true, antialias: quality.antialias }}
           >
-            <OrbitalGenesisScene state={stateRef.current} reduced={reduced} />
+            <OpeningScene
+              state={stateRef.current}
+              nodes={nodes}
+              edges={relevantEdges}
+              quality={quality}
+              reduced={reduced}
+            />
           </Canvas>
         ) : (
-          <GenesisStaticFallback />
+          <StaticFallback nodes={nodes} edges={relevantEdges} />
         )}
       </div>
 

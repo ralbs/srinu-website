@@ -15,6 +15,8 @@ import { projects } from "@/content/data/projects";
 import { journalEntries } from "@/content/data/journal-entries";
 import { readingList } from "@/content/data/reading-list";
 import { quotes } from "@/content/data/quotes";
+import { knowledgeNodes } from "@/content/data/knowledge-nodes";
+import { knowledgeEdges } from "@/content/data/knowledge-edges";
 import type {
   Author,
   SiteSettings,
@@ -28,6 +30,9 @@ import type {
   JournalEntryKind,
   ReadingListItem,
   Quote,
+  KnowledgeNode,
+  KnowledgeNodeKind,
+  KnowledgeEdge,
 } from "@/types/content";
 
 export async function getAuthor(): Promise<Author> {
@@ -89,4 +94,21 @@ export async function getReadingList(): Promise<ReadingListItem[]> {
 
 export async function getQuotes(): Promise<Quote[]> {
   return quotes;
+}
+
+/**
+ * The shared knowledge graph — see types/content.ts. `kind` filters to a subset (e.g. "domain"
+ * for the Signature Opening Experience); omit it for the full graph (Knowledge Graph, Phase 2).
+ */
+export async function getKnowledgeNodes(
+  kind?: KnowledgeNodeKind,
+): Promise<KnowledgeNode[]> {
+  const nodes = kind
+    ? knowledgeNodes.filter((node) => node.kind === kind)
+    : knowledgeNodes;
+  return [...nodes];
+}
+
+export async function getKnowledgeEdges(): Promise<KnowledgeEdge[]> {
+  return [...knowledgeEdges];
 }

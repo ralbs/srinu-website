@@ -21,7 +21,7 @@ const eslintConfig = defineConfig([
     // state. The React Compiler safety rules assume neither pattern and flag both as unsafe —
     // this is a well-documented, accepted exception in the R3F ecosystem, not a real bug class
     // for code that never re-renders based on these mutations.
-    files: ["src/components/three/**/*.{ts,tsx}"],
+    files: ["src/experience/**/*.{ts,tsx}"],
     rules: {
       "react-hooks/immutability": "off",
       "react-hooks/refs": "off",

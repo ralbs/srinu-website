@@ -122,3 +122,40 @@ export interface Quote {
   attribution: string | null;
   context: string | null;
 }
+
+/**
+ * The shared knowledge graph — one model, multiple visualizations. The Signature Opening
+ * Experience (src/experience/opening) and the future Knowledge Graph (Phase 2,
+ * src/experience/knowledge-graph) both render subsets of the same nodes/edges; neither owns a
+ * bespoke node list. Visualization-specific placement (orbital elements, force-layout
+ * coordinates, ...) is deliberately NOT part of this model — a book doesn't have an
+ * eccentricity. See src/experience/shared/orbitAssignment.ts for how the opening experience
+ * derives a layout from these nodes without storing layout data on the node itself.
+ */
+export type KnowledgeNodeKind =
+  | "domain"
+  | "project"
+  | "book"
+  | "paper"
+  | "person"
+  | "principle";
+
+export interface KnowledgeNode {
+  _id: string;
+  slug: string;
+  label: string;
+  kind: KnowledgeNodeKind;
+  /** Loose grouping for visual clustering — not a rigid taxonomy. */
+  cluster: string;
+  /** Relative importance/connectedness — how much "mass" this idea has. */
+  weight: number;
+}
+
+export interface KnowledgeEdge {
+  /** KnowledgeNode._id */
+  from: string;
+  /** KnowledgeNode._id */
+  to: string;
+  /** True if this connects across clusters rather than within one. */
+  bridge: boolean;
+}
