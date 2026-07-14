@@ -1,38 +1,60 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Values must match docs/DESIGN_SYSTEM.md exactly — update both together.
- * Pattern: raw values live under plain custom-property names in :root / prefers-color-scheme,
- * then @theme inline re-exposes them under Tailwind's color, text, and spacing namespaces
- * so the values stay swappable without duplicating them inside @theme itself.
+ * Design tokens — Project ORBIT. Values must match docs/DESIGN_SYSTEM.md exactly.
+ *
+ * Migration note: the old token NAMES (--paper, --ink, --hairline, --accent, ...) are kept and
+ * repointed to the new graphite palette, rather than renamed, so pages not yet rebuilt for
+ * Project ORBIT (Thinking, Vision, Works, Journal, Collaborate — see ROADMAP.md) automatically
+ * inherit the new colors and fonts without code changes, even though their layout/scale is
+ * untouched. New components should use the new-named tokens below instead of the legacy names.
+ * Remove the legacy aliases once every page has migrated.
  */
 
 :root {
-  --paper: #faf8f3;
-  --paper-raised: #f2eee5;
-  --ink: #18160f;
-  --ink-muted: #5b564a;
-  --ink-faint: #8c8676;
-  --hairline: #e3ddcf;
-  --accent: #a85c2e;
-  --accent-soft: rgba(168, 92, 46, 0.1);
-}
+  /* new canonical tokens */
+  --graphite: #14161b;
+  --surface: #1b1e24;
+  --surface-raised: #21252c;
+  --border: #2c313a;
+  --border-strong: #3a4049;
+  --silver: #b7bec9;
+  --text: #f2efe8;
+  --text-muted: #9096a3;
+  --slate: #6e93ac;
+  --slate-bright: #8fb4cc;
+  --bronze: #be8752;
+  --bronze-bright: #d9a06a;
+  --bronze-dim: rgba(190, 135, 82, 0.14);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0c0b08;
-    --paper-raised: #161409;
-    --ink: #efeae0;
-    --ink-muted: #a6a092;
-    --ink-faint: #726c5d;
-    --hairline: #2b271c;
-    --accent: #d98a52;
-    --accent-soft: rgba(217, 138, 82, 0.14);
-  }
+  /* legacy aliases consumed by not-yet-rebuilt pages */
+  --paper: var(--graphite);
+  --paper-raised: var(--surface);
+  --ink: var(--text);
+  --ink-muted: var(--text-muted);
+  --ink-faint: var(--text-muted);
+  --hairline: var(--border);
+  --accent: var(--bronze);
+  --accent-soft: var(--bronze-dim);
 }
 
 @theme inline {
-  /* Color */
+  /* new canonical colors */
+  --color-graphite: var(--graphite);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-silver: var(--silver);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-slate: var(--slate);
+  --color-slate-bright: var(--slate-bright);
+  --color-bronze: var(--bronze);
+  --color-bronze-bright: var(--bronze-bright);
+  --color-bronze-dim: var(--bronze-dim);
+
+  /* legacy color aliases — see migration note above */
   --color-paper: var(--paper);
   --color-paper-raised: var(--paper-raised);
   --color-ink: var(--ink);
@@ -42,11 +64,33 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
 
-  /* Typography */
-  --font-display: var(--font-display-raw), ui-serif, Georgia, serif;
+  /* Typography — Geist (display), General Sans (body), IBM Plex Mono (technical) */
+  --font-display: var(--font-display-raw), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-body-raw), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-raw), ui-monospace, "SFMono-Regular", monospace;
 
+  /* Project ORBIT type scale (orbit- prefixed to avoid colliding with the legacy scale below
+     while not-yet-rebuilt pages still depend on the old sizes) */
+  --text-orbit-xl: clamp(2.75rem, 2.25rem + 2.5vw, 4.5rem);
+  --text-orbit-xl--line-height: 1.02;
+  --text-orbit-lg: clamp(2rem, 1.75rem + 1.5vw, 3rem);
+  --text-orbit-lg--line-height: 1.06;
+  --text-orbit-md: clamp(1.5rem, 1.35rem + 0.75vw, 2rem);
+  --text-orbit-md--line-height: 1.1;
+  --text-orbit-heading: 1.25rem;
+  --text-orbit-heading--line-height: 1.35;
+  --text-orbit-body-lg: 1.125rem;
+  --text-orbit-body-lg--line-height: 1.6;
+  --text-orbit-body: 1rem;
+  --text-orbit-body--line-height: 1.6;
+  --text-orbit-body-sm: 0.875rem;
+  --text-orbit-body-sm--line-height: 1.55;
+  --text-orbit-mono-label: 0.75rem;
+  --text-orbit-mono-label--line-height: 1.4;
+  --text-orbit-mono-data: 0.8125rem;
+  --text-orbit-mono-data--line-height: 1.4;
+
+  /* legacy scale — untouched values, still consumed by not-yet-rebuilt pages */
   --text-display-2xl: clamp(3rem, 2.1rem + 4.5vw, 7rem);
   --text-display-2xl--line-height: 1.02;
   --text-display-xl: clamp(2.5rem, 1.9rem + 3vw, 5rem);
@@ -73,9 +117,9 @@
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.4;
 
-  /* Spacing */
-  --spacing-section: clamp(5rem, 3.3rem + 8.5vw, 10rem);
-  --spacing-section-sm: clamp(3rem, 2.2rem + 4vw, 6rem);
+  /* Spacing — tightened for Project ORBIT's technical-document rhythm */
+  --spacing-section: clamp(4rem, 3rem + 5vw, 7rem);
+  --spacing-section-sm: clamp(2.5rem, 2rem + 3vw, 4.5rem);
   --spacing-container: clamp(1.5rem, 1.1rem + 2vw, 4rem);
   --spacing-gutter: clamp(1rem, 0.75rem + 1.5vw, 2rem);
 }
@@ -89,7 +133,7 @@
 
 @utility container-wide {
   width: 100%;
-  max-width: 88rem;
+  max-width: 90rem;
   margin-inline: auto;
   padding-inline: var(--spacing-container);
 }
@@ -103,14 +147,48 @@
   letter-spacing: 0.06em;
 }
 
+@utility mono-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-orbit-mono-label);
+  line-height: var(--text-orbit-mono-label--line-height);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+@utility mono-data {
+  font-family: var(--font-mono);
+  font-size: var(--text-orbit-mono-data);
+  line-height: var(--text-orbit-mono-data--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Corner-bracket frame — the mission-doc replacement for cards. See DESIGN_SYSTEM.md. */
+@utility orbit-frame {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
 * {
   border-color: var(--hairline);
+}
+
+html {
+  background: var(--graphite);
 }
 
 body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: -1px -1px;
+  background-attachment: fixed;
+  background-color: var(--graphite);
 }
 
 ::selection {
@@ -119,6 +197,17 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 1.5px solid var(--slate-bright);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

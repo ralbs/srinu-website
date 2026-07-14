@@ -39,6 +39,13 @@ magazine.
 `mono-label` is for words (`ORBIT 02 · THINKING`); `mono-data` is for numbers that need to line up
 in columns (coordinates, dates, counts).
 
+**Implementation note:** in `globals.css`, these are exposed as `--text-orbit-*` custom
+properties (e.g. `--text-orbit-xl`, `--text-orbit-mono-label`) to avoid colliding with the
+legacy editorial scale (`--text-display-xl`, `--text-heading-lg`, ...) that pages not yet
+rebuilt for Project ORBIT still depend on — see the migration note at the top of that file.
+Color tokens don't have this problem: the legacy color names were repointed to the new palette
+directly, since a color swap can't break layout the way a size swap could.
+
 ## Color
 
 Deep graphite ground — this reads as an instrument, not a page.

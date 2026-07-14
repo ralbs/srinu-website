@@ -1,21 +1,17 @@
 import localFont from "next/font/local";
 
 /**
- * Display serif — editorial headlines, hero statements, pull quotes.
- * Fallback for Canela / PP Editorial New (commercial, not licensed here).
- * Variable font: weight 300–700, optical sizing responds automatically.
+ * Display / structure — Project ORBIT's technical-documentation register. No serif anywhere
+ * in this system; see docs/BRAND.md. Fraunces (the previous display serif) is retired from
+ * active use but its files remain in public/fonts/fraunces for pages not yet rebuilt to
+ * reference if needed — nothing currently imports it.
  */
 export const fontDisplay = localFont({
   src: [
     {
-      path: "../../public/fonts/fraunces/Fraunces-Variable.ttf",
-      weight: "300 700",
+      path: "../../public/fonts/geist/Geist-Variable.woff2",
+      weight: "100 900",
       style: "normal",
-    },
-    {
-      path: "../../public/fonts/fraunces/Fraunces-Italic-Variable.ttf",
-      weight: "300 700",
-      style: "italic",
     },
   ],
   variable: "--font-display-raw",
