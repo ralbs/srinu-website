@@ -138,7 +138,12 @@ export type KnowledgeNodeKind =
   | "book"
   | "paper"
   | "person"
-  | "principle";
+  | "principle"
+  /** A top-level site destination (Curiosity, Thinking, Research, Knowledge, Vision,
+   *  Collaborate) — the Orbital Atlas's bodies. Its `cluster` is the value finer-grained nodes
+   *  (domains, books, projects, ...) use to nest under it once the Knowledge Graph (Phase 2)
+   *  populates them — see src/experience/orbital-atlas/atlasData.ts. */
+  | "section";
 
 export interface KnowledgeNode {
   _id: string;
@@ -158,4 +163,8 @@ export interface KnowledgeEdge {
   to: string;
   /** True if this connects across clusters rather than within one. */
   bridge: boolean;
+  /** 0–1, how tightly related. Optional — most edges don't need it; the Orbital Atlas's
+   *  section-adjacency edges use it to derive angular placement (see atlasData.ts). Layout
+   *  itself still isn't stored here — this describes the relationship, not a position. */
+  strength?: number;
 }

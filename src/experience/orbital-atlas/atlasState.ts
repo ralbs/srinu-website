@@ -1,41 +1,50 @@
-export type ZoomLevel = "farOrbit" | "systemOverview" | "orbit" | "docking" | "destination";
+/**
+ * Orbital states, not camera zoom levels — per the Phase 1 review: "The visitor should feel like
+ * they are changing orbital state rather than zooming a camera." Four are rest states the
+ * visitor settles into; "transfer" is the maneuver between any two of them, and is itself a real,
+ * HUD-visible state (a transfer orbit is what carries a spacecraft between two orbits) rather
+ * than an invisible camera tween — that's what makes the motion itself legible as a mission
+ * event instead of a dolly move.
+ */
+export type OrbitalState = "observation" | "transfer" | "approach" | "capture" | "docked";
 
-export const ZOOM_LEVELS: ZoomLevel[] = [
-  "farOrbit",
-  "systemOverview",
-  "orbit",
-  "docking",
-  "destination",
-];
-
-export const ZOOM_LEVEL_LABEL: Record<ZoomLevel, string> = {
-  farOrbit: "Far Orbit",
-  systemOverview: "System Overview",
-  orbit: "Orbit",
-  docking: "Docking",
-  destination: "Destination",
+export const ORBITAL_STATE_LABEL: Record<OrbitalState, string> = {
+  observation: "Observation",
+  transfer: "Transfer",
+  approach: "Approach",
+  capture: "Capture",
+  docked: "Docked",
 };
 
+/** The rest states transfer can resolve into — "transfer" never appears as a target itself. */
+export type RestState = Exclude<OrbitalState, "transfer">;
+
 /**
- * Plain mutable object, not React state — same pattern as the opening experience's OpeningState.
- * Tweened by GSAP, read every frame inside useFrame.
+ * Plain mutable object, not React state — same pattern as the Signature Opening's OpeningState.
+ * Tweened by GSAP/useFrame, read every frame, only mirrored into React state where the HUD needs
+ * to re-render.
  */
 export interface AtlasState {
-  zoomLevel: ZoomLevel;
+  orbitalState: OrbitalState;
+  /** What state a "transfer" is headed toward. Meaningless outside orbitalState === "transfer". */
+  transferTarget: RestState;
   selectedBodyId: string | null;
   hoveredBodyId: string | null;
-  /** 0–1 transfer progress, used only to drive the HUD's "in transit" indicator. */
-  transferProgress: number;
+  /** 0 (far) – 1 (near). Continuous, scroll-driven camera distance while in "observation" — this
+   *  replaces the old discrete "system overview" stop; altitude is a parameter of the
+   *  observation state, not a state of its own. */
+  observationAltitude: number;
   timeScale: number;
   elapsedOrbitalTime: number;
 }
 
 export function createAtlasState(): AtlasState {
   return {
-    zoomLevel: "farOrbit",
+    orbitalState: "observation",
+    transferTarget: "observation",
     selectedBodyId: null,
     hoveredBodyId: null,
-    transferProgress: 1,
+    observationAltitude: 0,
     timeScale: 1,
     elapsedOrbitalTime: 0,
   };

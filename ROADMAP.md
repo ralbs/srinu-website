@@ -78,14 +78,18 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
         real GPU acceleration confirmed; headless Chromium's default software-rendering trap and
         the unverified "low" quality tier are both documented there, not glossed over).
 - [x] **Phase 1 — Orbital Atlas.** Site navigation as orbital bodies rather than links. Prototyped
-      standalone at `/atlas-prototype` (`src/experience/orbital-atlas/`) — mass/radius authored,
-      orbital period and eccentricity derived (Kepler's third law, relationship strength), five
-      zoom levels with a smoothed/lagged camera, mission-planning HUD. Real profiling done —
-      desktop holds ~60fps; throttled-mobile drops to ~37fps with a one-second stall, measurably
-      worse than the Signature Opening under the identical test (see `docs/PERFORMANCE.md`).
-      Design review presented; awaiting approval before replacing real navigation. Not yet fixed:
-      camera math isn't quality-tiered the way geometry is; keyboard accessibility not yet
-      extended to the Atlas's 7 bodies.
+      standalone at `/atlas-prototype` (`src/experience/orbital-atlas/`). Revised after design
+      review, per explicit feedback: orbital states (Observation/Transfer/Approach/Capture/
+      Docked) rather than camera zoom levels; Identity modeled as a reference frame (coordinate
+      origin) rather than a central body; the six section bodies unified with the shared
+      knowledge-graph data model (real `KnowledgeNode`/`KnowledgeEdge`, angular phase graph-
+      derived, radius/eccentricity from an honestly-labeled authored input) so the Atlas and the
+      future Knowledge Graph read one graph at different scales. The flagged mobile-performance
+      blocker (~37fps, 1049.9ms stall) was root-caused (per-frame allocation in the camera-target
+      and orbital-position code) and fixed — re-profiled at ~43–55fps across three throttled-
+      mobile runs with worst-case stall down to 254–558ms (see `docs/PERFORMANCE.md`). Awaiting a
+      follow-up review before replacing real navigation. Still open: keyboard accessibility not
+      yet extended to the Atlas's 6 bodies.
 - [ ] **Phase 2 — Knowledge Graph.** Books/papers/fields/projects/principles/people, fully
       connected. Hover, focus, zoom, search, animated relationships, cluster expansion.
 - [ ] **Phase 3 — Docking Transition.** Orbital-transfer camera move + slow docking on entering a

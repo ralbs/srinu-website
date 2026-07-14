@@ -17,6 +17,8 @@ import { readingList } from "@/content/data/reading-list";
 import { quotes } from "@/content/data/quotes";
 import { knowledgeNodes } from "@/content/data/knowledge-nodes";
 import { knowledgeEdges } from "@/content/data/knowledge-edges";
+import { sectionNodes } from "@/content/data/section-nodes";
+import { sectionEdges } from "@/content/data/section-edges";
 import type {
   Author,
   SiteSettings,
@@ -98,17 +100,22 @@ export async function getQuotes(): Promise<Quote[]> {
 
 /**
  * The shared knowledge graph — see types/content.ts. `kind` filters to a subset (e.g. "domain"
- * for the Signature Opening Experience); omit it for the full graph (Knowledge Graph, Phase 2).
+ * for the Signature Opening Experience, "section" for the Orbital Atlas); omit it for the full
+ * graph (Knowledge Graph, Phase 2). Section nodes/edges (the Atlas's six bodies and their
+ * adjacency) live in their own data files but are part of this same graph, not a parallel one.
  */
+const allKnowledgeNodes = [...knowledgeNodes, ...sectionNodes];
+const allKnowledgeEdges = [...knowledgeEdges, ...sectionEdges];
+
 export async function getKnowledgeNodes(
   kind?: KnowledgeNodeKind,
 ): Promise<KnowledgeNode[]> {
   const nodes = kind
-    ? knowledgeNodes.filter((node) => node.kind === kind)
-    : knowledgeNodes;
+    ? allKnowledgeNodes.filter((node) => node.kind === kind)
+    : allKnowledgeNodes;
   return [...nodes];
 }
 
 export async function getKnowledgeEdges(): Promise<KnowledgeEdge[]> {
-  return [...knowledgeEdges];
+  return [...allKnowledgeEdges];
 }

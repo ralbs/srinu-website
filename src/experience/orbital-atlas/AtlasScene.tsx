@@ -5,8 +5,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { orbitalPosition, orbitalPath } from "@/experience/shared/orbital-mechanics";
 import type { QualitySettings } from "@/experience/shared/useDeviceQualityTier";
-import { orbitalBodies, bodyToOrbitalElements } from "./atlasData";
-import { computeCameraTarget } from "./cameraRig";
+import { sectionBodies } from "./atlasData";
+import { computeCameraTarget, createCameraTarget } from "./cameraRig";
 import type { AtlasState } from "./atlasState";
 
 export interface AtlasSceneProps {
@@ -15,15 +15,25 @@ export interface AtlasSceneProps {
   reduced?: boolean;
   onSelectBody: (id: string) => void;
   onHoverBody: (id: string | null) => void;
-  onMissedClick: () => void;
+  /** Called once the camera has actually arrived at a "transfer" maneuver's target — the state
+   *  machine settles into transferTarget only on real arrival, not a fixed timer. */
+  onTransferArrived: () => void;
 }
 
 const NEUTRAL = "#9096a3";
 const HOVER_COLOR = "#8fb4cc";
 const SELECTED_COLOR = "#d9a06a";
-const CENTER_COLOR = "#f2efe8";
+const REFERENCE_COLOR = "#6e93ac";
 
-const orbitingBodies = orbitalBodies.filter((b) => b.radiusAU > 0);
+// Pre-parsed once — `material.color.set("#hex")` re-parses the string every call, and this runs
+// per body, per frame. Copying a cached THREE.Color avoids that repeated string parse.
+const NEUTRAL_C = new THREE.Color(NEUTRAL);
+const HOVER_C = new THREE.Color(HOVER_COLOR);
+const SELECTED_C = new THREE.Color(SELECTED_COLOR);
+
+// Arrival thresholds for ending a "transfer" maneuver.
+const ARRIVAL_POSITION_EPSILON = 0.07;
+const ARRIVAL_FOV_EPSILON = 0.5;
 
 export function AtlasScene({
   state,
@@ -31,31 +41,24 @@ export function AtlasScene({
   reduced = false,
   onSelectBody,
   onHoverBody,
-  onMissedClick,
+  onTransferArrived,
 }: AtlasSceneProps) {
   const { camera } = useThree();
   const groupRefs = useRef<Record<string, THREE.Group | null>>({});
   const coreMaterialRefs = useRef<Record<string, THREE.MeshBasicMaterial | null>>({});
   const positions = useRef<Record<string, THREE.Vector3>>({});
+  const posScratch = useRef<[number, number, number]>([0, 0, 0]);
+  const cameraTarget = useRef(createCameraTarget());
   const driftTime = useRef(0);
 
-  orbitingBodies.forEach((body) => {
+  sectionBodies.forEach((body) => {
     if (!positions.current[body.id]) positions.current[body.id] = new THREE.Vector3();
   });
-  positions.current.identity = positions.current.identity ?? new THREE.Vector3(0, 0, 0);
-
-  const elements = useMemo(
-    () =>
-      Object.fromEntries(
-        orbitingBodies.map((body, index) => [body.id, bodyToOrbitalElements(body, index)]),
-      ),
-    [],
-  );
 
   const pathLines = useMemo(() => {
     const map: Record<string, THREE.Line> = {};
-    orbitingBodies.forEach((body) => {
-      const points = orbitalPath(elements[body.id], quality.orbitSegments).map(
+    sectionBodies.forEach((body) => {
+      const points = orbitalPath(body.elements, quality.orbitSegments).map(
         ([x, y, z]) => new THREE.Vector3(x, y, z),
       );
       const geometry = new THREE.BufferGeometry().setFromPoints(points);
@@ -67,8 +70,27 @@ export function AtlasScene({
       map[body.id] = new THREE.Line(geometry, material);
     });
     return map;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quality.orbitSegments]);
+
+  // A restrained reference-frame marker at the origin — not a body, not a glowing center.
+  // Identity is the vantage point the system is measured from, so this reads as a coordinate
+  // reticle rather than a sun other bodies orbit.
+  const referenceMarker = useMemo(() => {
+    const segments = 40;
+    const radius = 0.11;
+    const points: THREE.Vector3[] = [];
+    for (let i = 0; i <= segments; i += 1) {
+      const a = (i / segments) * Math.PI * 2;
+      points.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    }
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const material = new THREE.LineBasicMaterial({
+      color: REFERENCE_COLOR,
+      transparent: true,
+      opacity: 0.4,
+    });
+    return new THREE.Line(geometry, material);
+  }, []);
 
   useFrame((_, delta) => {
     if (!reduced) {
@@ -76,12 +98,18 @@ export function AtlasScene({
     }
     const t = state.elapsedOrbitalTime;
 
-    orbitingBodies.forEach((body) => {
-      const [x, y, z] = orbitalPosition(elements[body.id], t);
-      positions.current[body.id].set(x, y, z);
+    sectionBodies.forEach((body) => {
+      // A selected body holds its position once approached — matching orbital velocity for the
+      // rendezvous, not continuing to drift mid-maneuver. Without this the camera chases a
+      // perpetually-moving target and settles into a pursuit lag that never satisfies arrival
+      // (see the transfer-arrival check below). It resumes live orbital motion once deselected.
+      const isHeld = state.selectedBodyId === body.id && state.orbitalState !== "observation";
+      if (isHeld) return;
+      orbitalPosition(body.elements, t, posScratch.current);
+      positions.current[body.id].set(posScratch.current[0], posScratch.current[1], posScratch.current[2]);
     });
 
-    orbitingBodies.forEach((body) => {
+    sectionBodies.forEach((body) => {
       const group = groupRefs.current[body.id];
       if (!group) return;
       group.position.copy(positions.current[body.id]);
@@ -92,36 +120,54 @@ export function AtlasScene({
 
       const material = coreMaterialRefs.current[body.id];
       if (material) {
-        const targetColor = isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : NEUTRAL;
-        material.color.set(targetColor);
+        const targetColor = isSelected ? SELECTED_C : isHovered ? HOVER_C : NEUTRAL_C;
+        if (!material.color.equals(targetColor)) material.color.copy(targetColor);
       }
     });
 
-    // Camera: smoothed (inertial) approach to the current zoom level's target — never an
-    // instant snap. Continuous small drift only during the two ambient levels; a deliberate
-    // approach toward a selected body should read as purposeful, not idly wandering.
+    // Camera: smoothed (inertial) approach to the current orbital state's target — never an
+    // instant snap. Continuous ambient drift only during observation; a transfer or a settled
+    // approach/capture/docked state should read as purposeful, not idly wandering.
     const selectedPos = state.selectedBodyId ? positions.current[state.selectedBodyId] : null;
-    const target = computeCameraTarget(state.zoomLevel, selectedPos ?? null);
+    computeCameraTarget(
+      cameraTarget.current,
+      state.orbitalState,
+      state.transferTarget,
+      state.observationAltitude,
+      selectedPos ?? null,
+    );
+    const target = cameraTarget.current;
 
-    const isAmbient = state.zoomLevel === "farOrbit" || state.zoomLevel === "systemOverview";
     let driftX = 0;
     let driftY = 0;
-    if (!reduced && isAmbient) {
+    if (!reduced && state.orbitalState === "observation") {
       driftTime.current += delta;
       const dt = driftTime.current;
       driftX = Math.sin(dt * 0.06) * 0.06 + Math.sin(dt * 0.11 + 1.2) * 0.03;
       driftY = Math.cos(dt * 0.045) * 0.04 + Math.sin(dt * 0.09 + 0.6) * 0.02;
     }
 
-    const smoothing = reduced ? 1 : Math.min(delta * 0.9, 1);
+    // A resting camera drifts gently (observer, not presentation camera — see docs/MOTION.md).
+    // A transfer maneuver converges faster: it should read as a deliberate, few-second journey,
+    // not an imperceptibly slow asymptotic approach that never quite satisfies arrival.
+    const isTransferring = state.orbitalState === "transfer";
+    const smoothing = reduced ? 1 : Math.min(delta * (isTransferring ? 2.4 : 0.9), 1);
     camera.position.x += (target.position.x + driftX - camera.position.x) * smoothing;
     camera.position.y += (target.position.y + driftY - camera.position.y) * smoothing;
     camera.position.z += (target.position.z - camera.position.z) * smoothing;
     camera.lookAt(target.lookAt);
+    let remainingFov = 0;
     if ("fov" in camera) {
       const cam = camera as THREE.PerspectiveCamera;
-      cam.fov += (target.fov - cam.fov) * smoothing;
+      remainingFov = target.fov - cam.fov;
+      cam.fov += remainingFov * smoothing;
       cam.updateProjectionMatrix();
+    }
+
+    if (isTransferring) {
+      const positionGap = camera.position.distanceTo(target.position);
+      const arrived = positionGap < ARRIVAL_POSITION_EPSILON && Math.abs(remainingFov) < ARRIVAL_FOV_EPSILON;
+      if (arrived || reduced) onTransferArrived();
     }
   });
 
@@ -129,21 +175,13 @@ export function AtlasScene({
     <>
       <ambientLight intensity={0.6} />
 
-      {orbitingBodies.map((body) => (
+      {sectionBodies.map((body) => (
         <primitive key={`path-${body.id}`} object={pathLines[body.id]} />
       ))}
 
-      {/* Identity — the gravitational center, fixed at the origin. */}
-      <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[0.09, 20, 20]} />
-        <meshBasicMaterial color={CENTER_COLOR} />
-      </mesh>
-      <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[0.22, 20, 20]} />
-        <meshBasicMaterial color={CENTER_COLOR} transparent opacity={0.1} depthWrite={false} />
-      </mesh>
+      <primitive object={referenceMarker} />
 
-      {orbitingBodies.map((body) => (
+      {sectionBodies.map((body) => (
         <group
           key={body.id}
           ref={(el) => {
@@ -181,17 +219,6 @@ export function AtlasScene({
           </mesh>
         </group>
       ))}
-
-      <mesh
-        onClick={(event) => {
-          event.stopPropagation();
-          onMissedClick();
-        }}
-        position={[0, 0, -4]}
-      >
-        <planeGeometry args={[50, 50]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
     </>
   );
 }

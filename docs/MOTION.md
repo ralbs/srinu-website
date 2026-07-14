@@ -161,33 +161,45 @@ isn't improvised later:
    a screen-reader spot check (VoiceOver or NVDA) confirming each node announces its label and
    docked/undocked state changes.
 
-### Orbital Atlas (Phase 1 — navigation) — prototyped, not integrated
+### Orbital Atlas (Phase 1 — navigation) — prototyped, revised after design review
 Standalone preview at `/atlas-prototype` (`src/experience/orbital-atlas/`), not linked from real
-navigation. Seven bodies — Identity (fixed center) plus Curiosity, Thinking, Research, Knowledge,
-Vision, Collaborate orbiting it — replace the idea of a link list with one continuous system the
-visitor travels through.
+navigation. Six bodies — Curiosity, Thinking, Research, Knowledge, Vision, Collaborate — replace
+the idea of a link list with one continuous system the visitor travels through. Revised from the
+first Phase 1 review per explicit feedback: orbital states rather than zoom levels, Identity as a
+reference frame rather than a central body, the Atlas data model unified with the shared
+knowledge graph, and a real, measured fix for a mobile performance blocker.
 
-- **Mechanics are derived, not assigned.** Each body's `mass` and `radiusAU` are the only
-  hand-authored inputs (an editorial call about which sections sit closer to Identity). Orbital
-  period comes from Kepler's third law (`T = k·√(a³/M)`); eccentricity comes from
-  `relationshipStrength` (stronger tie → more circular orbit). Neither is independently tuned
-  per body — see `atlasData.ts`.
-- **Five zoom levels**, not a continuous camera: Far Orbit (idle default) → System Overview
-  (scroll) → Orbit → Docking → Destination (click, click again, click again on the same body).
-  The camera is always smoothed/lagged toward each level's target (`cameraRig.ts`), never an
-  instant cut — same "observer, not presentation camera" behavior as the Signature Opening,
-  including ambient drift while idle at Far Orbit/System Overview (drift stops once a body is
-  deliberately selected, so approach reads as purposeful).
-- **HUD is mission-planning language**, not a dashboard: current zoom level, selected body's
-  relationship strength and orbital radius, plain interaction hints. No gauges, no chrome.
-- **Honest gap, not yet closed**: real profiling (`docs/PERFORMANCE.md`) found throttled-mobile
-  performance measurably worse than the Opening's under the identical test (~37fps vs. ~58fps,
-  with a one-second stall observed) — the per-frame camera math isn't yet gated by
-  `useDeviceQualityTier` the way orbit-path geometry is. Flagged for the Phase 1 design review;
-  needs fixing before this replaces real navigation.
-- **Keyboard accessibility**: not yet extended to the Atlas's 7 bodies. The architecture planned
-  for the Signature Opening (above) is the intended pattern to reuse here, not yet duplicated
-  over.
+- **Orbital states, not zoom levels.** The visitor changes state — `observation` → `transfer` →
+  `approach` / `capture` / `docked` (`atlasState.ts`) — not camera zoom. `transfer` is a real,
+  HUD-visible state covering the maneuver between any two rest states (a transfer orbit carries a
+  visitor between two orbits, same as it would a spacecraft), not an invisible tween — the motion
+  itself is legible as a mission event. `observation` carries a continuous scroll-driven altitude
+  rather than a discrete "system overview" stop; state changes only on a real action.
+- **Identity is a reference frame, not a body.** It's the coordinate origin the system is
+  understood from — not a `KnowledgeNode`, has no mass, isn't rendered as a central sun. A
+  restrained reference marker (a dim ring) sits at the origin instead. The six bodies orbit the
+  reference frame, not a gravitational center within it.
+- **One graph, not a bespoke type.** The six bodies are real `KnowledgeNode`s (`kind: "section"`)
+  and their adjacency is a real `KnowledgeEdge[]`, fetched through the same
+  `getKnowledgeNodes`/`getKnowledgeEdges` adapters the Signature Opening and the future Knowledge
+  Graph use. Each section's `cluster` is what Phase 2's finer-grained nodes will nest under —
+  Atlas and Knowledge Graph read one graph at different scales, not two disconnected systems.
+  Angular phase is derived from the section-adjacency graph (a small deterministic relaxation);
+  radius/eccentricity come from an honestly-labeled authored `referenceStrength` input, since the
+  adjacency graph has no member representing Identity to derive "closeness" from. Orbital period
+  is still derived from radius via Kepler's third law.
+- **Mission-planning HUD**, not a dashboard: current orbital state, selected body's reference
+  affinity and orbital radius, plain interaction hints. No gauges, no chrome.
+- **Performance blocker, fixed and re-measured.** The first review's ~37fps/1049.9ms-stall
+  throttled-mobile result was root-caused (per-frame `Vector3`/array allocation in the camera-
+  target and orbital-position code, plausibly triggering a GC pause under throttle — not
+  guessed, found by reading the per-frame path) and fixed by making both allocation-free.
+  Re-profiled: mobile-throttled average fps roughly doubled in the best runs, worst-case stall
+  dropped from 1049.9ms to 254–558ms across three repeated runs. Full numbers in
+  `docs/PERFORMANCE.md`. A related correctness bug (camera perpetually chasing an orbiting
+  selected body, never satisfying arrival) was found and fixed in the same pass.
+- **Keyboard accessibility**: still not yet extended to the Atlas's 6 bodies. The architecture
+  planned for the Signature Opening (above) remains the intended pattern to reuse here.
 
 ### Knowledge Graph (Phase 2 / Orbit Four) — not built yet
 Books, papers, fields, projects, principles, people — one connected graph. Hover, focus, zoom,

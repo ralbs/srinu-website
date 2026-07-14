@@ -1,77 +1,162 @@
+import { mulberry32, seedFromString } from "@/components/art/prng";
+import { sectionNodes } from "@/content/data/section-nodes";
+import { sectionEdges } from "@/content/data/section-edges";
+import type { OrbitalElements } from "@/experience/shared/orbital-mechanics";
+import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
+
 /**
- * The Atlas's seven orbital bodies — see docs/MOTION.md's Orbital Atlas section. Unlike the
- * Signature Opening's KnowledgeNode subset (domains of thought), these correspond to actual site
- * destinations, so they're modeled separately from the shared knowledge graph rather than
- * shoehorned into it — a body here is a place, not an idea.
+ * The Atlas's six bodies, sourced from the shared knowledge graph (sectionNodes/sectionEdges —
+ * kind: "section") rather than a bespoke per-module type. Per the Phase 1 review: the graph
+ * should determine spatial relationships, and the Atlas should evolve into the Knowledge Graph
+ * rather than being a disconnected interaction — both are satisfied by having the Atlas's bodies
+ * literally be KnowledgeNodes whose `cluster` is what finer-grained nodes (domains, books,
+ * projects, ...) will nest under once Phase 2 populates them.
  *
- * Physics note: `period` is NOT a free parameter. It's derived from `radiusAU` and
- * `CENTRAL_MASS` via Kepler's third law (see keplerPeriod below) — "do not fake movement,
- * movement should emerge from these properties" was explicit in the brief. `eccentricity` is
- * derived from `relationshipStrength` (a stronger tie to Identity reads as a more stable, more
- * circular orbit) rather than hand-tuned per body, for the same reason.
+ * Identity is deliberately absent from this node list. It is the reference frame the Atlas is
+ * understood from — the coordinate origin — not a body with mass that things orbit. See
+ * AtlasScene.tsx for how that's rendered (a restrained marker, not a central sun).
+ *
+ * What's graph-derived vs. authored, precisely:
+ * - Angular phase (which direction around the ring a body sits) is DERIVED from `sectionEdges`
+ *   via computeSectionPhases below — strongly adjacent sections settle at nearby phases, rather
+ *   than a fixed enumeration order.
+ * - Orbital radius and eccentricity come from `referenceStrength`, an honestly-labeled, directly
+ *   -authored editorial input (how directly a section expresses the personal reference frame).
+ *   The section-adjacency graph has no member representing Identity, so there is no graph
+ *   distance to derive "closeness to the center" from — inventing one would be less honest than
+ *   naming this an authored input, which is what it is.
+ * - Inclination is derived deterministically from the node id (seeded, not hand-picked per body)
+ *   — same technique the Opening's orbitAssignment.ts uses, kept for visual separation only.
+ * - Orbital period is derived from radius via Kepler's third law — never independently tuned.
  */
 
-export interface OrbitalBodyDef {
+const HREF: Record<string, string | null> = {
+  curiosity: null,
+  thinking: "/thinking",
+  research: "/works",
+  knowledge: null,
+  vision: "/vision",
+  collaborate: "/collaborate",
+};
+
+/** 0–1. How directly a section expresses the personal reference frame — see file header for why
+ *  this is authored rather than graph-derived. */
+const REFERENCE_STRENGTH: Record<string, number> = {
+  curiosity: 0.9,
+  thinking: 0.85,
+  research: 0.6,
+  knowledge: 0.55,
+  vision: 0.65,
+  collaborate: 0.7,
+};
+
+export const atlasNodes: KnowledgeNode[] = sectionNodes;
+export const atlasEdges: KnowledgeEdge[] = sectionEdges;
+
+/** Normalization constant for Kepler's third law — not "Identity's mass"; Identity has none. */
+export const REFERENCE_CONSTANT = 14;
+
+const MIN_RADIUS = 1.05;
+const MAX_RADIUS = 3.2;
+const MIN_ECC = 0.04;
+const MAX_ECC = 0.32;
+const MIN_INCLINATION = -0.3;
+const MAX_INCLINATION = 0.3;
+const PERIOD_SCALE = 9; // calibrates the abstract unit system into a visually legible second range
+
+export function radiusFromReferenceStrength(referenceStrength: number): number {
+  return MAX_RADIUS - referenceStrength * (MAX_RADIUS - MIN_RADIUS);
+}
+
+export function eccentricityFromReferenceStrength(referenceStrength: number): number {
+  return MAX_ECC - referenceStrength * (MAX_ECC - MIN_ECC);
+}
+
+/** Kepler's third law: T = k * sqrt(a^3 / M) — k folds in G and the abstract unit calibration. */
+export function keplerPeriod(radiusAU: number, referenceConstant: number): number {
+  if (radiusAU <= 0) return 0;
+  return PERIOD_SCALE * Math.sqrt(radiusAU ** 3 / referenceConstant);
+}
+
+function inclinationFor(id: string): number {
+  const rand = mulberry32(seedFromString(id));
+  return MIN_INCLINATION + rand() * (MAX_INCLINATION - MIN_INCLINATION);
+}
+
+/**
+ * Angular placement derived from the section-adjacency graph via a small deterministic
+ * relaxation: phases start evenly spaced, then each edge pulls its two endpoints' phases toward
+ * each other (shortest circular direction, weighted by strength) over a fixed number of
+ * iterations. No randomness — the same graph always produces the same layout, and adding or
+ * re-weighting an edge is what changes it, not a hand-set number per node.
+ */
+export function computeSectionPhases(
+  nodes: KnowledgeNode[],
+  edges: KnowledgeEdge[],
+): Record<string, number> {
+  const ids = nodes.map((n) => n._id);
+  const idSet = new Set(ids);
+  const phase: Record<string, number> = {};
+  ids.forEach((id, i) => {
+    phase[id] = (i / ids.length) * Math.PI * 2;
+  });
+
+  const adjacency = edges.filter((e) => idSet.has(e.from) && idSet.has(e.to));
+  const ITERATIONS = 300;
+  const LEARNING_RATE = 0.015;
+
+  for (let iter = 0; iter < ITERATIONS; iter += 1) {
+    const delta: Record<string, number> = {};
+    ids.forEach((id) => {
+      delta[id] = 0;
+    });
+    adjacency.forEach((edge) => {
+      const strength = edge.strength ?? 0.3;
+      const diff = Math.atan2(
+        Math.sin(phase[edge.to] - phase[edge.from]),
+        Math.cos(phase[edge.to] - phase[edge.from]),
+      );
+      delta[edge.from] += diff * strength * LEARNING_RATE;
+      delta[edge.to] -= diff * strength * LEARNING_RATE;
+    });
+    ids.forEach((id) => {
+      let next = (phase[id] + delta[id]) % (Math.PI * 2);
+      if (next < 0) next += Math.PI * 2;
+      phase[id] = next;
+    });
+  }
+
+  return phase;
+}
+
+const sectionPhases = computeSectionPhases(atlasNodes, atlasEdges);
+
+export interface SectionBody {
   id: string;
   label: string;
-  /** Null where the destination page doesn't exist yet (Curiosity, Knowledge) — prototype only. */
   href: string | null;
-  /** Relative content "weight" — not gravitational mass in the N-body sense, a visual/physics input. */
-  mass: number;
-  /** Semi-major axis, abstract units. Sections closer to Identity orbit closer in. */
+  weight: number;
+  referenceStrength: number;
   radiusAU: number;
-  /** Radians — tilt of the orbital plane, for visual separation. */
-  inclination: number;
-  /** 0–1. How strongly this body relates back to Identity (the center). Drives eccentricity. */
-  relationshipStrength: number;
+  elements: OrbitalElements;
 }
 
-/** "Identity" is the gravitational center every other body orbits — see docs/BRAND.md. */
-export const CENTRAL_MASS = 14;
-
-export const orbitalBodies: OrbitalBodyDef[] = [
-  { id: "identity", label: "Identity", href: "/", mass: 0, radiusAU: 0, inclination: 0, relationshipStrength: 1 },
-  { id: "curiosity", label: "Curiosity", href: null, mass: 2.2, radiusAU: 1.15, inclination: 0.12, relationshipStrength: 0.9 },
-  { id: "thinking", label: "Thinking", href: "/thinking", mass: 2.6, radiusAU: 1.5, inclination: -0.18, relationshipStrength: 0.85 },
-  { id: "research", label: "Research", href: "/works", mass: 3.1, radiusAU: 2.1, inclination: 0.25, relationshipStrength: 0.6 },
-  { id: "knowledge", label: "Knowledge", href: null, mass: 3.4, radiusAU: 2.5, inclination: -0.3, relationshipStrength: 0.55 },
-  { id: "vision", label: "Vision", href: "/vision", mass: 2.4, radiusAU: 2.85, inclination: 0.15, relationshipStrength: 0.65 },
-  { id: "collaborate", label: "Collaborate", href: "/collaborate", mass: 1.6, radiusAU: 3.2, inclination: -0.08, relationshipStrength: 0.7 },
-];
-
-/** Kepler's third law: T = 2pi * sqrt(a^3 / (G*M)) — G folded to 1 in this abstract unit system. */
-export function keplerPeriod(radiusAU: number, centralMass: number): number {
-  if (radiusAU <= 0) return 0;
-  const PERIOD_SCALE = 9; // calibrates the abstract unit system into a visually legible second range
-  return PERIOD_SCALE * Math.sqrt(radiusAU ** 3 / centralMass);
-}
-
-/** Stronger relationship to the center reads as a more stable, more circular orbit. */
-export function eccentricityFromRelationship(relationshipStrength: number): number {
-  const MIN_ECC = 0.04;
-  const MAX_ECC = 0.32;
-  return MAX_ECC - relationshipStrength * (MAX_ECC - MIN_ECC);
-}
-
-export interface OrbitalElements {
-  semiMajorAxis: number;
-  eccentricity: number;
-  inclination: number;
-  phase: number;
-  period: number;
-}
-
-/**
- * Converts a body's definition into the orbital-mechanics module's element shape — radius,
- * eccentricity (from relationship), and period (from Kepler's third law) all trace back to
- * `atlasData`, nothing here is independently hand-tuned.
- */
-export function bodyToOrbitalElements(body: OrbitalBodyDef, index: number): OrbitalElements {
+export const sectionBodies: SectionBody[] = atlasNodes.map((node) => {
+  const referenceStrength = REFERENCE_STRENGTH[node._id] ?? 0.5;
+  const radiusAU = radiusFromReferenceStrength(referenceStrength);
   return {
-    semiMajorAxis: body.radiusAU,
-    eccentricity: eccentricityFromRelationship(body.relationshipStrength),
-    inclination: body.inclination,
-    phase: (index / Math.max(orbitalBodies.length - 1, 1)) * Math.PI * 2,
-    period: keplerPeriod(body.radiusAU, CENTRAL_MASS),
+    id: node._id,
+    label: node.label,
+    href: HREF[node._id] ?? null,
+    weight: node.weight,
+    referenceStrength,
+    radiusAU,
+    elements: {
+      semiMajorAxis: radiusAU,
+      eccentricity: eccentricityFromReferenceStrength(referenceStrength),
+      inclination: inclinationFor(node._id),
+      phase: sectionPhases[node._id] ?? 0,
+      period: keplerPeriod(radiusAU, REFERENCE_CONSTANT),
+    },
   };
-}
+});

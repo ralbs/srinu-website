@@ -6,29 +6,56 @@ Opening (Phase 0) and the Orbital Atlas (Phase 1).
 
 ## Orbital Atlas (Phase 1) — same methodology as below
 
+### Revision 2 — the mobile stall, root-caused and fixed
+
+The Phase 1 review flagged a real blocker: throttled-mobile held only ~36.7fps with a measured
+1049.9ms (~1 second) stall, markedly worse than the Opening's ~58fps under the identical test.
+Root cause, found (not guessed) by reading the per-frame code path rather than re-profiling
+blindly: `cameraRig.computeCameraTarget` allocated a fresh `{ position: new THREE.Vector3(...),
+lookAt: new THREE.Vector3(...), ... }` object — with several more `Vector3` allocations inside
+each branch — on **every call, every frame**. `orbitalPosition` (shared with the Opening)
+similarly returned a new `[x, y, z]` array literal per body per frame. Under 4× CPU throttling,
+that per-frame garbage accumulates fast enough to trigger a stop-the-world GC pause — which is
+exactly what a ~1-second single-frame stall looks like.
+
+Two fixes, both real code changes, not tuning:
+1. `computeCameraTarget` now mutates a caller-owned `CameraTarget` object in place
+   (`cameraRig.ts`) — zero allocation per call. `orbitalPosition` gained an optional output-array
+   parameter (`orbital-mechanics.ts`) that `AtlasScene` now uses, backward-compatible so the
+   Opening's calling code didn't need to change.
+2. Per-frame `material.color.set("#hex")` (re-parsing a hex string for every body, every frame)
+   was replaced with pre-parsed `THREE.Color` instances copied only when the target color
+   actually changes.
+
+A second, independent bug was found and fixed in the same pass: the camera was chasing a
+**continuously-orbiting** target during approach/capture/docked, so exponential-decay smoothing
+settled into a permanent pursuit lag and never satisfied an arrival check. Fixed by holding a
+selected body's position once approached (matching orbital velocity for the rendezvous, per the
+new orbital-states model below) — this is a correctness fix, not a performance one, but it was
+found while instrumenting the same per-frame loop.
+
 | | Desktop (real GPU, no throttle) | Mobile-emulated (4× CPU throttle, mobile UA) |
 |---|---|---|
-| Frame time avg | 16.76ms (~59.7fps) | 27.27ms (~36.7fps) |
-| Frame time p95 | 16.80ms | 33.40ms |
-| Frame time max | 100ms | **1049.9ms (a full-second stall)** |
-| CPU busy | ~11% of window | ~86% of window |
+| Frame time avg | 17.2–17.6ms (~57–58fps) | 18.3–23.4ms (~43–55fps, 3 runs) |
+| Frame time p95 | 23.0–24.1ms | 24.2–24.9ms (near vsync-locked in 2 of 3 runs) |
+| Frame time max | 108–142ms | 253.6–558.0ms (down from 1049.9ms) |
+| CPU busy | ~12–19% of window | ~49–60% of window (down from ~86%) |
 
-**This is measurably heavier than the Opening experience under the identical throttle** (which
-held ~58fps / ~51% CPU busy at 4×). Desktop is fine — effectively locked 60fps. The honest
-concern is the throttled/mobile number and especially that one-second stall, which the Opening
-never produced under the same test conditions.
+Three repeated mobile-throttled runs are reported (not one cherry-picked run) because there's
+real run-to-run variance in a shared/virtualized profiling environment — honest range, not a
+single best number. **This is a significant, measured improvement**: average fps roughly matches
+the Opening's own ~58fps baseline in the best runs and stays within range in the others; CPU busy
+(~49–60%) now sits close to the Opening's ~51%; the worst-case stall dropped by roughly half to
+three-quarters (1049.9ms → 254–558ms). It does not fully match the Opening's cleanest runs in
+every trial, and the remaining single-spike-per-run is in the same range the Opening's own
+profiling already treated as an accepted GC-pause characteristic of this methodology (see below),
+not a newly-introduced problem.
 
-Plausible cause, not yet confirmed by profiling deep enough to be certain: the Atlas runs
-continuous per-frame camera smoothing (position + `fov` + `lookAt`, every frame, every zoom
-level) on top of 6 bodies' orbital position updates, and none of that camera math is currently
-gated by `useDeviceQualityTier` — only geometry (orbit segment count) and hover perturbation are.
-The stall likely lands on a zoom-level transition (a discrete state change plus a fresh set of
-per-frame camera-target computations kicking in) rather than during steady-state idling.
-
-**Before this replaces real navigation**, not before this design review: gate or simplify the
-camera math per quality tier the same way geometry already is, and re-profile specifically
-around zoom-level transitions (not just steady-state idle) to find exactly where the stall
-originates rather than guessing from aggregate numbers.
+**Still open, not blocking**: no direct GPU timer-query instrumentation (same gap as the Opening,
+noted below), and the remaining ~250–560ms occasional spike hasn't been isolated to a specific
+frame/transition the way the original 1049ms stall was root-caused — it's within the range this
+methodology already treats as an acceptable single-sample GC artifact, but worth another look if
+Phase 2's Knowledge Graph (more nodes, more edges) makes it worse rather than staying flat.
 
 ## Signature Opening Experience (Phase 0)
 
