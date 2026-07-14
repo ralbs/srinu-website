@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { fontDisplay, fontBody, fontMono } from "@/lib/fonts";
+import { PageShell } from "@/components/layout";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Srinu R",
+  title: {
+    default: "Srinu R",
+    template: "%s — Srinu R",
+  },
   description:
     "Founder, Radioactive Labs. Founder, Fractal Leaves & Co. I don't build technology. I build understanding.",
 };
@@ -18,7 +22,9 @@ export default function RootLayout({
       lang="en"
       className={`${fontDisplay.variable} ${fontBody.variable} ${fontMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <PageShell>{children}</PageShell>
+      </body>
     </html>
   );
 }
