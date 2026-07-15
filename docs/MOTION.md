@@ -332,9 +332,44 @@ adaptive-duration math and the informative-coast telemetry) in
 Adopted by the Orbital Atlas (see above) as the proving ground; not yet wired into the Opening or
 Knowledge Graph, which still carry their own bespoke camera-easing code.
 
-### Mission Control HUD (Phase 4) — not built yet
-Coordinate labels, mission identifiers, reference grid, trajectory indicators, subtle telemetry
-as a restrained component language — not a dashboard.
+### Mission Control Language (Phase 4) — built, demonstrated across all four systems
+Renamed mid-brief from "Mission Control HUD" — not a HUD component kit, the complete visual
+language of the site. Ten reusable primitives in `src/components/mission-control/`
+(`CoordinateLabel`, `SectionIdentifier`, `StatusLine`, `MissionBadge`, `TrajectoryIndicator`,
+`DistanceReadout`, `TelemetryGroup`, `ReferenceGrid`, `NodeInspector`, `RelationshipInspector`),
+built entirely from the existing token system (`docs/DESIGN_SYSTEM.md`) — nothing invented, the
+vocabulary the Atlas/Knowledge Graph/Transition Engine HUDs had already converged on independently
+(the `mono-label` + middle-dot pattern, the bronze-primary/muted-secondary corner readout, the
+"Prototype · not integrated" badge) was formalized into one shared library.
+
+- **Reference**: NASA mission planning, ESA flight dynamics, JPL documentation, scientific
+  plotting — explicitly not sci-fi, not cyberpunk, not a dashboard. "If an element has no
+  informational purpose, remove it."
+- **Corner-bracket framing, finally implemented.** `docs/DESIGN_SYSTEM.md` specified this as the
+  card replacement from the start ("four short border segments at each corner... blueprint/
+  engineering-drawing convention") but the site's `orbit-frame` CSS utility only ever drew a full
+  border. `NodeInspector`'s internal `CornerFrame` is the first component to actually build it.
+- **Demonstrated across all four Experience Layer systems** plus the primary nav: Opening's "Orbit
+  00 · Identity" and `DesktopNav`'s "00 Identity" nav item both now render through the same
+  `SectionIdentifier`, not two independent implementations of the same idea.
+- **Accessible by construction, not audited after.** `role="status"`/`aria-live="polite"` on
+  primary status lines (state transitions only, never per-frame); decorative arrows/dots
+  `aria-hidden` with visually-hidden text qualifiers carrying the same distinction in words;
+  live-updating telemetry (Range/ETA, ~12Hz) deliberately *not* `aria-live` — announcing a new
+  number ten-odd times a second would be hostile, not informative; keyboard/screen-reader index
+  lists go `sr-only` on mobile rather than `hidden` — confirmed still present as real, focusable
+  `<button>`s in the DOM, genuinely 1×1px/clipped rather than merely `display:none`.
+- **Three real responsive tiers, not one layout scaled down.** Desktop-mouse-specific interaction
+  hints ("Hover · explore", "Click a waypoint · request transfer") hidden below `lg` — they
+  describe affordances a touch visitor doesn't have anyway. The keyboard-accessible index lists
+  stay visually reduced-but-present from `md`, then go `sr-only` below it. Verified via real
+  screenshots at 1400/820/390px, zero horizontal overflow, zero console errors, at every route.
+- **Two real, previously-unnoticed layout bugs found and fixed** by actually looking at
+  screenshots of the real running app rather than trusting the code: HUD status text rendering
+  partially behind the site's sticky 53px header on all three `fixed inset-0` prototype routes
+  (fixed with `pt-20` in place of the site's usual `p-6`); the waypoint/node index lists then
+  colliding with the now-taller status block that fix produced (fixed by moving them from
+  `top-24` to `top-36`). Full account in the Phase 4 design review artifact.
 
 ### Procedural Illustration System (Phase 5) — not built yet
 Reusable generative illustration library (orbital trajectories, gravity fields, vector fields,

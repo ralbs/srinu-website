@@ -149,13 +149,14 @@ function AtlasTelemetry({ atlasState, transitionState }: AtlasTelemetryProps) {
   // maneuver stage, just at different scales (the engine's final ~30% of deceleration vs. the
   // tier a visitor settles at). Shown bare, that collision reads as a bug: a visitor mid-transfer
   // sees "Approach" and reasonably assumes arrival, the same false read this integration's own
-  // verification pass hit first. The arrow marks "still under way toward" vs. "settled at."
+  // verification pass hit first. `AtlasHUD` renders this through `TrajectoryIndicator`, which
+  // marks "still under way toward" vs. "settled at" — this only resolves which label is real.
   const inTransit = phase !== "observation" && phase !== "docked";
-  const displayLabel = inTransit ? `→ ${TRANSITION_PHASE_LABEL[phase]}` : ATLAS_REST_LABEL[restState];
+  const label = inTransit ? TRANSITION_PHASE_LABEL[phase] : ATLAS_REST_LABEL[restState];
 
   return (
     <AtlasHUD
-      displayLabel={displayLabel}
+      label={label}
       selectedBodyId={selectedBodyId}
       hoveredBodyId={hoveredBodyId}
       showExploreLink={showExploreLink}

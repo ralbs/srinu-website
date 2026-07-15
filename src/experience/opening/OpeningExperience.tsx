@@ -8,6 +8,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useHasWebGL } from "@/hooks/useHasWebGL";
 import { useDeviceQualityTier, QUALITY_PRESETS } from "@/experience/shared/useDeviceQualityTier";
 import { Container } from "@/components/ui";
+import { SectionIdentifier } from "@/components/mission-control";
 import { OpeningScene } from "./OpeningScene";
 import { StaticFallback } from "./StaticFallback";
 import { createOpeningState, applySettledState } from "./openingState";
@@ -105,7 +106,7 @@ export function OpeningExperience({ author, content, nodes, edges }: OpeningExpe
       >
         <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
           <div ref={titleGroupRef} className="opacity-0">
-            <p className="mono-label text-text-muted">Orbit 00 &middot; Identity</p>
+            <SectionIdentifier index={0} label="Identity" active />
             <h1 className="mt-5 font-display text-orbit-xl font-semibold text-text text-balance">
               {author.name}
             </h1>

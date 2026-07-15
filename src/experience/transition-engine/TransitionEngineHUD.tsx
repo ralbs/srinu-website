@@ -1,6 +1,15 @@
 "use client";
 
 import { TRANSITION_PHASE_LABEL, type TransitionPhase } from "@/experience/shared/transitionEngine";
+import {
+  StatusLine,
+  CoordinateLabel,
+  TrajectoryIndicator,
+  DistanceReadout,
+  TelemetryGroup,
+  ReferenceGrid,
+  MissionBadge,
+} from "@/components/mission-control";
 import { waypoints } from "./destinations";
 
 export interface TransitionEngineHUDProps {
@@ -27,6 +36,10 @@ const IN_TRANSIT_PHASES: TransitionPhase[] = ["transfer-burn", "coast", "approac
  * a bare phase label leaves a visitor simply waiting on it. Range/ETA below turn that wait into
  * something readable: how far there is left and how long it'll take, not just that motion is
  * happening. Per the brief: "the transition should feel informative rather than merely animated."
+ *
+ * `pt-20` (not the site's usual `p-6`): this route's canvas wrapper is `fixed inset-0` (see
+ * transition-engine-prototype/page.tsx), spanning the full viewport including the space the
+ * sticky 53px-tall site header occupies — see AtlasHUD.tsx for the full account of this.
  */
 export function TransitionEngineHUD({
   phase,
@@ -43,46 +56,56 @@ export function TransitionEngineHUD({
   const velocityFraction = peakVelocity > 0 ? Math.min(velocity / peakVelocity, 1) : 0;
 
   return (
-    <div className="pointer-events-none absolute inset-0 p-6">
+    <div className="pointer-events-none absolute inset-0 px-6 pb-6 pt-20">
       <div className="flex items-start justify-between">
-        <div className="flex flex-col gap-1">
-          <span className="mono-label text-bronze-bright">{TRANSITION_PHASE_LABEL[phase]}</span>
-          <span className="mono-label text-text-muted">
-            {docked
-              ? `Docked · ${docked.label}`
-              : phase === "observation"
-                ? "No transfer requested"
-                : phase === "docked"
-                  ? "Docked · Home"
-                  : `→ ${destination ? destination.label : "Home"}`}
-          </span>
-        </div>
-        <div className="flex flex-col items-end gap-1 text-right">
-          <span className="mono-label text-text-muted">Click a waypoint &middot; request transfer</span>
-          <span className="mono-label text-text-muted">Click empty space &middot; return to observation</span>
-        </div>
+        <StatusLine
+          primary={TRANSITION_PHASE_LABEL[phase]}
+          secondary={
+            docked ? (
+              <CoordinateLabel label="Docked" value={docked.label} />
+            ) : phase === "observation" ? (
+              <CoordinateLabel label="No transfer requested" />
+            ) : phase === "docked" ? (
+              <CoordinateLabel label="Docked" value="Home" />
+            ) : (
+              <TrajectoryIndicator label={destination ? destination.label : "Home"} inTransit />
+            )
+          }
+        />
+        {/* Desktop-mouse-specific instructions — hidden below lg (not md, where the waypoint
+            index reappears): tablet gets reduced detail (state + index, no hint prose), only
+            desktop gets the full language. */}
+        <TelemetryGroup align="end" className="hidden lg:flex">
+          <CoordinateLabel label="Click a waypoint" value="request transfer" />
+          <CoordinateLabel label="Click empty space" value="return to observation" />
+        </TelemetryGroup>
       </div>
 
-      <div className="absolute bottom-6 left-16 flex flex-col gap-1">
-        {inTransit && (
-          <>
-            <span className="mono-label text-text-muted">Range &middot; {distanceRemaining.toFixed(2)} u</span>
-            <span className="mono-label text-text-muted">ETA &middot; {timeRemaining.toFixed(1)}s</span>
-          </>
-        )}
-        <span className="mono-label text-text-muted">Velocity &middot; {velocity.toFixed(2)} u/s</span>
-        <div className="border border-border-strong" style={{ width: VELOCITY_BAR_WIDTH, height: 4 }}>
-          {/* transform: scaleX() is GPU-compositable — animating `width` instead forces a
-              synchronous layout reflow on every update, real cost at a 12Hz telemetry rate. */}
-          <div
-            className="h-full w-full origin-left bg-slate-bright transition-transform duration-100"
-            style={{ transform: `scaleX(${velocityFraction})` }}
-          />
-        </div>
+      <div className="absolute bottom-6 left-16">
+        <TelemetryGroup>
+          {inTransit && (
+            <>
+              <DistanceReadout label="Range" value={distanceRemaining} unit="u" />
+              <DistanceReadout label="ETA" value={timeRemaining} unit="s" precision={1} />
+            </>
+          )}
+          <DistanceReadout label="Velocity" value={velocity} unit="u/s" />
+          <div className="border border-border-strong" style={{ width: VELOCITY_BAR_WIDTH, height: 4 }}>
+            {/* transform: scaleX() is GPU-compositable — animating `width` instead forces a
+                synchronous layout reflow on every update, real cost at a 12Hz telemetry rate. */}
+            <div
+              className="h-full w-full origin-left bg-slate-bright transition-transform duration-100"
+              style={{ transform: `scaleX(${velocityFraction})` }}
+            />
+          </div>
+          <ReferenceGrid ticks={5} width={VELOCITY_BAR_WIDTH} />
+        </TelemetryGroup>
       </div>
 
-      <div className="absolute bottom-6 right-6">
-        <span className="mono-label text-text-muted">Prototype &middot; not integrated</span>
+      {/* Hidden below sm: at narrow widths this can collide with the Range/ETA/velocity block,
+          which is the more essential of the two — a meta/reviewer note yields first. */}
+      <div className="absolute bottom-6 right-6 hidden sm:block">
+        <MissionBadge>Prototype &middot; not integrated</MissionBadge>
       </div>
     </div>
   );

@@ -30,9 +30,15 @@ export const GraphIndex = memo(function GraphIndex({
   onFocusNode,
 }: GraphIndexProps) {
   return (
+    // Screen-reader-only below md, not merely hidden: a touch/mobile screen-reader visitor has
+    // no other path into "every node is a real focusable link underneath the visual graph" (the
+    // canvas itself has no discrete accessible sub-elements), so this list has to stay reachable
+    // even while visually decluttered per the brief's "mobile: only essential state." From md up,
+    // `top-36` (not `top-24`) clears GraphHUD's now-taller top-left status block — `top-24`
+    // collided with it directly.
     <nav
       aria-label="Knowledge graph index"
-      className="pointer-events-auto absolute left-6 top-24 flex max-h-[60%] flex-col gap-0.5 overflow-y-auto"
+      className="sr-only md:not-sr-only md:pointer-events-auto md:absolute md:left-6 md:top-36 md:flex md:max-h-[55%] md:flex-col md:gap-0.5 md:overflow-y-auto"
     >
       {nodes.map((node) => (
         <button

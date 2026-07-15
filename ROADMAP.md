@@ -151,8 +151,27 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       `docs/PERFORMANCE.md`'s "Adaptive transition duration" section and
       `src/experience/transition-engine/README.md`. Not yet wired into the Opening or Knowledge
       Graph — those remain next, per the brief's own ordering.
-- [ ] **Phase 4 — Mission Control HUD.** Coordinate labels, mission identifiers, reference grid,
-      trajectory indicators, subtle telemetry — a restrained component language, not a dashboard.
+- [x] **Phase 4 — Mission Control Language.** Renamed mid-brief from "Mission Control HUD": not a
+      HUD component kit, the complete visual language of the site. Ten reusable primitives
+      (`CoordinateLabel`, `SectionIdentifier`, `StatusLine`, `MissionBadge`, `TrajectoryIndicator`,
+      `DistanceReadout`, `TelemetryGroup`, `ReferenceGrid`, `NodeInspector`,
+      `RelationshipInspector`) in `src/components/mission-control/`, formalizing the vocabulary
+      the Atlas/Knowledge Graph/Transition Engine HUDs had already converged on independently —
+      nothing new invented, built entirely from the existing token system. Demonstrated across
+      all four Experience Layer systems (Opening, Atlas, Knowledge Graph, Transition Engine) plus
+      the primary nav, which now shares `SectionIdentifier` with the Opening's hero label instead
+      of an independent implementation. Corner-bracket framing — spec'd in `DESIGN_SYSTEM.md`
+      since Phase 0 but never actually built (the site's `orbit-frame` utility only ever drew a
+      full border) — finally implemented via `NodeInspector`'s internal `CornerFrame`. Real
+      three-tier responsive behavior (desktop full / tablet reduced / mobile essential-state-only,
+      keyboard-accessible index lists going `sr-only` rather than `hidden` below `md` so they stay
+      reachable to mobile screen readers) verified via actual screenshots at 1400/820/390px,
+      zero console errors and zero horizontal overflow at every route. Found and fixed two real,
+      previously-unnoticed layout bugs by looking at real screenshots rather than trusting the
+      code: HUD status text rendering behind the site's sticky header on all three `fixed inset-0`
+      prototype routes, and the waypoint/node index lists then colliding with the taller status
+      block that fix produced. Full account in the Phase 4 design review artifact and
+      `docs/MOTION.md`'s Mission Control Language section.
 - [ ] **Phase 5 — Procedural Illustration System.** Reusable generative illustration library
       (orbital trajectories, gravity fields, vector fields, topological surfaces, contour maps,
       wave propagation, engineering diagrams) for use throughout the site.

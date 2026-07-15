@@ -18,7 +18,15 @@ export const TransitionEngineIndex = memo(function TransitionEngineIndex({
   onSelectWaypoint,
 }: TransitionEngineIndexProps) {
   return (
-    <nav aria-label="Transition Engine waypoints" className="pointer-events-auto absolute left-6 top-24 flex flex-col gap-0.5">
+    // Screen-reader-only below md, not merely hidden — same reasoning as GraphIndex: a mobile
+    // screen-reader visitor has no other path to a waypoint (the canvas has no discrete
+    // accessible sub-elements), so this stays reachable even while visually decluttered per the
+    // brief's "mobile: only essential state." From md up, `top-36` (not `top-24`) clears
+    // TransitionEngineHUD's now-taller top-left status block.
+    <nav
+      aria-label="Transition Engine waypoints"
+      className="sr-only md:not-sr-only md:pointer-events-auto md:absolute md:left-6 md:top-36 md:flex md:flex-col md:gap-0.5"
+    >
       {waypoints.map((wp) => (
         <button
           key={wp.id}

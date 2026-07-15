@@ -87,11 +87,15 @@ Rules:
 
 ## Component inventory
 
-### Corner-bracket frame (new — replaces "card" as the default container)
+### Corner-bracket frame (replaces "card" as the default container)
 Four short `border` segments at each corner of a panel, echoing blueprint/engineering-drawing
 convention, instead of a full bordered box or shadowed card. Panel content sits on `surface`
 inside a full hairline border; the corner brackets in `bronze` are the only accent. This is the
-default container for anything that would previously have been a `Card`.
+default container for anything that would previously have been a `Card`. The site-wide
+`orbit-frame` CSS utility only ever drew a full border (spec vs. implementation gap); the actual
+bracket marks were finally built as `CornerFrame`, an internal helper inside
+`src/components/mission-control/` (Phase 4) — used by `NodeInspector`. Promote it out of that
+module if a non-Mission-Control consumer needs the same frame.
 
 ### Typography primitives (`Display`, `Heading`, `Body`, `Caption`)
 Same component API as before — only the underlying tokens changed. `Caption` now doubles as the
@@ -105,29 +109,43 @@ marks.
 
 ### Navigation (Mission Control language)
 Text-only nav using mission-planning vocabulary as **labels, not decoration**: the current orbit
-shows a `mono-label` coordinate reference (e.g. `ORBIT 00 · IDENTITY`), transitioning between
-orbits is described internally as "docking," and there's a small persistent status readout
-(current orbit / total orbits) in mono type. This is real content the labels communicate, not
-cosmetic flourish — see `BRAND.md`: "if a visitor notices the nav before they notice the
-content, it's overbuilt." No dashboard gauges, no dense telemetry walls.
+shows a coordinate reference (e.g. `00 IDENTITY`), transitioning between orbits is described
+internally as "docking." `DesktopNav`'s index+label pattern now renders through the same
+`SectionIdentifier` component (Phase 4) the Opening's "Orbit 00 · Identity" hero label uses — one
+component, not two independent implementations of the same idea. This is real content the labels
+communicate, not cosmetic flourish — see `BRAND.md`: "if a visitor notices the nav before they
+notice the content, it's overbuilt." No dashboard gauges, no dense telemetry walls.
 
-### GravityField (new — signature R3F moment #1)
+### Mission Control Language (Phase 4 — built)
+Ten reusable primitives in `src/components/mission-control/` — `CoordinateLabel`,
+`SectionIdentifier`, `StatusLine`, `MissionBadge`, `TrajectoryIndicator`, `DistanceReadout`,
+`TelemetryGroup`, `ReferenceGrid`, `NodeInspector`, `RelationshipInspector` — the formalized
+version of the mono-label/middle-dot/corner-badge vocabulary the Atlas, Knowledge Graph, and
+Transition Engine HUDs had each independently converged on. Every experience consumes these
+rather than hand-rolling its own labels; demonstrated across all four Experience Layer systems
+plus the primary nav in the Phase 4 design review. Full behavior spec and the accessibility/
+responsive-tier contract in [`MOTION.md`](./MOTION.md)'s Mission Control Language section.
+
+### GravityField (signature R3F moment #1)
 A single contained Three.js scene: a deformed-plane grid (vertex displacement, distance-based
 falloff toward a bronze singularity) behind the Identity block on Orbit Zero. Settles after the
 initial reveal — this is a moment, not ambient wallpaper. Full behavior spec in
 [`MOTION.md`](./MOTION.md).
 
-### Constellation Graph (spec only — built when Orbit Four/Knowledge is implemented)
-Node-link graph, R3F-driven, reused for both the Orbit One discipline chain and the Orbit Four
-Knowledge Engine with different data. Every node is a real focusable link underneath the visual
-graph — the graph is a progressive enhancement over a semantic list, never the only way to reach
-the content. Not built this pass; documented now so the data model and accessibility contract are
-decided before implementation.
+### Constellation Graph — built as the Orbital Atlas + Knowledge Graph
+What this entry originally spec'd (one reusable graph component, two data sets) shipped as two
+purpose-built systems sharing one underlying `KnowledgeNode`/`KnowledgeEdge` model instead of one
+shared visual component — Atlas at the section scale, Knowledge Graph at the domain scale, the
+same graph at two scales rather than one component parameterized two ways. Every node is a real
+focusable link underneath the visual graph in both (`GraphIndex`/keyboard access — see
+Experience Layer Phase 2 in `ROADMAP.md`).
 
-### Docking transition (spec only — built when Orbit Three/Research is implemented)
-The camera-move effect for entering/leaving a Research entry: accelerates leaving the index,
-decelerates arriving at the entry ("docking"), and reverses symmetrically on exit. GSAP-driven,
-not R3F — this is a 2D/CSS transform effect that borrows orbital *language*, not literal 3D flight.
+### Docking transition — built as the shared Transition Engine
+What this entry originally spec'd as a GSAP/CSS 2D effect shipped instead as a real 3D camera
+transit with physically-modeled kinematics (`src/experience/shared/transitionEngine.ts`) — the
+brief's own fuller description ("camera performs orbital transfer") argued for this once the
+Experience Layer's Phase 3 brief made the requirement explicit. See `MOTION.md`'s Transition
+Engine section and `ROADMAP.md`'s Phase 3 entry for the full account.
 
 ## 3D scoping
 

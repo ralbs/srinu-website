@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { SectionIdentifier } from "@/components/mission-control";
 import type { NavItem } from "@/types/content";
 
 export function DesktopNav({ items }: { items: NavItem[] }) {
@@ -20,22 +21,9 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "group flex items-baseline gap-1.5 rounded-sm px-2.5 py-1.5 text-sm transition-colors duration-150",
-                  active ? "text-text" : "text-text-muted hover:text-text",
-                )}
+                className="group rounded-sm px-2.5 py-1.5 transition-colors duration-150"
               >
-                <span
-                  className={cn(
-                    "font-mono text-[0.6875rem] tabular-nums transition-colors duration-150",
-                    active
-                      ? "text-bronze-bright"
-                      : "text-text-muted/70 group-hover:text-bronze",
-                  )}
-                >
-                  {String(index).padStart(2, "0")}
-                </span>
-                <span className="font-body">{item.label}</span>
+                <SectionIdentifier index={index} label={item.label} active={active} />
               </Link>
             </li>
           );

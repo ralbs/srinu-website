@@ -2,6 +2,14 @@
 
 import type { ChangeEvent } from "react";
 import { nodeInfluence } from "@/experience/shared/knowledgeGraph";
+import {
+  StatusLine,
+  CoordinateLabel,
+  TelemetryGroup,
+  NodeInspector,
+  RelationshipInspector,
+  MissionBadge,
+} from "@/components/mission-control";
 import type { KnowledgeNode, KnowledgeEdge, RelationshipType } from "@/types/content";
 
 export interface GraphHUDProps {
@@ -32,6 +40,10 @@ const RELATIONSHIP_LABEL: Record<RelationshipType, string> = {
  * Mission-planning overlay, same restrained language as the Atlas/Opening HUDs — but this one
  * carries real content (a node's summary/significance/reasoning), not just coordinate labels,
  * because the point of this system is to be read, not just watched.
+ *
+ * `pt-20` (not the site's usual `p-6`): this route's canvas wrapper is `fixed inset-0` (see
+ * knowledge-graph-prototype/page.tsx), spanning the full viewport including the space the
+ * sticky 53px-tall site header occupies — see AtlasHUD.tsx for the full account of this.
  */
 export function GraphHUD({
   nodes,
@@ -52,19 +64,15 @@ export function GraphHUD({
   }
 
   return (
-    <div className="absolute inset-0 p-6">
+    <div className="absolute inset-0 px-6 pb-6 pt-20">
       <div className="pointer-events-none flex items-start justify-between">
-        <div className="flex flex-col gap-1">
-          <span className="mono-label text-bronze-bright">
-            {focusedNodeId ? "Reasoning chain" : "Knowledge graph"}
-          </span>
-          <span className="mono-label text-text-muted">
-            {nodes.length} ideas &middot; {edges.length} relationships
-          </span>
-          {dockedFromLabel && (
-            <span className="mono-label text-slate-bright">Docked from &middot; {dockedFromLabel}</span>
-          )}
-        </div>
+        <TelemetryGroup>
+          <StatusLine
+            primary={focusedNodeId ? "Reasoning chain" : "Knowledge graph"}
+            secondary={<CoordinateLabel label={`${nodes.length} ideas`} value={`${edges.length} relationships`} />}
+          />
+          {dockedFromLabel && <CoordinateLabel label="Docked from" value={dockedFromLabel} tone="interactive" />}
+        </TelemetryGroup>
 
         <div className="pointer-events-auto flex flex-col items-end gap-2">
           <input
@@ -75,55 +83,48 @@ export function GraphHUD({
             aria-label="Search the knowledge graph by idea name"
             className="w-56 border border-border-strong bg-graphite/80 px-3 py-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-text placeholder:text-text-muted focus:border-slate-bright focus:outline-none"
           />
-          {searchQuery.trim() && (
-            <span className="mono-label text-text-muted">
-              {matchCount} match{matchCount === 1 ? "" : "es"}
-            </span>
-          )}
-          <span className="mono-label text-text-muted">Hover &middot; explore</span>
-          <span className="mono-label text-text-muted">Click &middot; trace reasoning</span>
-          <span className="mono-label text-text-muted">Click empty space &middot; return</span>
+          <TelemetryGroup align="end">
+            {searchQuery.trim() && (
+              <CoordinateLabel label={`${matchCount} match${matchCount === 1 ? "" : "es"}`} />
+            )}
+            {/* Desktop-mouse-specific instructions — hidden below lg (not md, where the node
+                index reappears): tablet gets reduced detail (state + index, no hint prose), only
+                desktop gets the full language. */}
+            <div className="hidden flex-col items-end gap-1 lg:flex">
+              <CoordinateLabel label="Hover" value="explore" />
+              <CoordinateLabel label="Click" value="trace reasoning" />
+              <CoordinateLabel label="Click empty space" value="return" />
+            </div>
+          </TelemetryGroup>
         </div>
       </div>
 
       {active && influence && (
         <div className="pointer-events-none absolute bottom-20 left-6 max-h-[60%] max-w-md overflow-y-auto">
-          <div className="border border-border-strong bg-graphite/90 p-4">
-            <span className="mono-label text-bronze-bright">{active.label}</span>
-            <p className="mt-2 text-sm leading-relaxed text-text">{active.summary}</p>
-            <p className="mt-2 text-sm leading-relaxed text-text-muted">{active.significance}</p>
-
-            {influence.influencedBy.length > 0 && (
-              <div className="mt-3">
-                <span className="mono-label text-text-muted">Influenced by</span>
-                <ul className="mt-1 flex flex-col gap-0.5">
-                  {influence.influencedBy.map((link) => (
-                    <li key={link.node._id} className="text-xs text-text-muted">
-                      <span className="text-text">{link.node.label}</span> &middot; {RELATIONSHIP_LABEL[link.type]}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {influence.influences.length > 0 && (
-              <div className="mt-3">
-                <span className="mono-label text-text-muted">Influences</span>
-                <ul className="mt-1 flex flex-col gap-0.5">
-                  {influence.influences.map((link) => (
-                    <li key={link.node._id} className="text-xs text-text-muted">
-                      <span className="text-text">{link.node.label}</span> &middot; {RELATIONSHIP_LABEL[link.type]}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+          <NodeInspector title={active.label} summary={active.summary} detail={active.significance}>
+            <RelationshipInspector
+              heading="Influenced by"
+              items={influence.influencedBy.map((link) => ({
+                label: link.node.label,
+                relationship: RELATIONSHIP_LABEL[link.type],
+              }))}
+              className="mt-3"
+            />
+            <RelationshipInspector
+              heading="Influences"
+              items={influence.influences.map((link) => ({
+                label: link.node.label,
+                relationship: RELATIONSHIP_LABEL[link.type],
+              }))}
+              className="mt-3"
+            />
+          </NodeInspector>
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-6 right-6">
-        <span className="mono-label text-text-muted">Prototype &middot; not integrated</span>
+      {/* Hidden below sm: a meta/reviewer note, the least essential element on a narrow screen. */}
+      <div className="pointer-events-none absolute bottom-6 right-6 hidden sm:block">
+        <MissionBadge>Prototype &middot; not integrated</MissionBadge>
       </div>
     </div>
   );

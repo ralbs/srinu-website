@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import {
+  StatusLine,
+  CoordinateLabel,
+  TrajectoryIndicator,
+  DistanceReadout,
+  TelemetryGroup,
+  MissionBadge,
+} from "@/components/mission-control";
 import { sectionBodies } from "./atlasData";
 
 export interface AtlasHUDProps {
   /** The transition phase's label while a maneuver is in progress, otherwise the settled rest
    *  tier's label — resolved by the caller (AtlasPrototype's AtlasTelemetry), since only it polls
-   *  both the Atlas state and the Transition Engine's state. */
-  displayLabel: string;
+   *  both the Atlas state and the Transition Engine's state. Rendered through
+   *  `TrajectoryIndicator`, which supplies the in-transit-vs-settled disambiguation. */
+  label: string;
   selectedBodyId: string | null;
   hoveredBodyId: string | null;
   showExploreLink: boolean;
@@ -21,10 +30,17 @@ export interface AtlasHUDProps {
 
 /**
  * Mission-planning overlay, not a dashboard — coordinate labels and plain-language hints only,
- * no gauges or dense telemetry walls. See docs/MOTION.md's Mission Control HUD notes.
+ * no gauges or dense telemetry walls. Built entirely from `src/components/mission-control/`
+ * primitives, the same language the Transition Engine and Knowledge Graph HUDs use.
+ *
+ * `pt-20` (not the site's usual `p-6`): this route's canvas wrapper is `fixed inset-0` (see
+ * atlas-prototype/page.tsx), which spans the full viewport including the space the sticky
+ * 53px-tall site header occupies — this HUD's top-row content lives in the same coordinate
+ * space, so it needs its own clearance or it renders partially behind the header. Found by
+ * actually looking at a screenshot, not by inspecting the DOM tree.
  */
 export function AtlasHUD({
-  displayLabel,
+  label,
   selectedBodyId,
   hoveredBodyId,
   showExploreLink,
@@ -36,35 +52,38 @@ export function AtlasHUD({
   const hovered = sectionBodies.find((b) => b.id === hoveredBodyId);
 
   return (
-    <div className="pointer-events-none absolute inset-0 p-6">
+    <div className="pointer-events-none absolute inset-0 px-6 pb-6 pt-20">
       <div className="flex items-start justify-between">
-        <div className="flex flex-col gap-1">
-          <span className="mono-label text-bronze-bright">{displayLabel}</span>
-          {selected ? (
-            <span className="mono-label text-text-muted">Destination &middot; {selected.label}</span>
-          ) : hovered ? (
-            <span className="mono-label text-text-muted">Nearby &middot; {hovered.label}</span>
-          ) : (
-            <span className="mono-label text-text-muted">No destination selected</span>
-          )}
-        </div>
-        <div className="flex flex-col items-end gap-1 text-right">
-          <span className="mono-label text-text-muted">Scroll &middot; adjust altitude</span>
-          <span className="mono-label text-text-muted">Click a body &middot; begin transfer</span>
-          <span className="mono-label text-text-muted">Click empty space &middot; return to observation</span>
-        </div>
+        <StatusLine
+          primary={<TrajectoryIndicator label={label} inTransit={inTransit} tone="accent" />}
+          secondary={
+            selected ? (
+              <CoordinateLabel label="Destination" value={selected.label} />
+            ) : hovered ? (
+              <CoordinateLabel label="Nearby" value={hovered.label} />
+            ) : (
+              <CoordinateLabel label="No destination selected" />
+            )
+          }
+        />
+        {/* Desktop-mouse-specific instructions ("scroll", "click empty space") — hidden below lg
+            (not md, where the waypoint/node index reappears), not just visually reduced: per the
+            brief's three tiers, tablet gets reduced detail (state + index, no hint prose), only
+            desktop gets the full language. These hints also describe affordances a touch visitor
+            doesn't have anyway. */}
+        <TelemetryGroup align="end" className="hidden lg:flex">
+          <CoordinateLabel label="Scroll" value="adjust altitude" />
+          <CoordinateLabel label="Click a body" value="begin transfer" />
+          <CoordinateLabel label="Click empty space" value="return to observation" />
+        </TelemetryGroup>
       </div>
 
       {(selected || inTransit) && (
-        <div className="absolute bottom-6 left-6 flex flex-col gap-1">
+        <TelemetryGroup className="absolute bottom-6 left-6">
           {selected && (
             <>
-              <span className="mono-label text-text-muted">
-                Reference affinity &middot; {(selected.referenceStrength * 100).toFixed(0)}%
-              </span>
-              <span className="mono-label text-text-muted">
-                Orbital radius &middot; {selected.radiusAU.toFixed(2)} AU
-              </span>
+              <CoordinateLabel label="Reference affinity" value={`${(selected.referenceStrength * 100).toFixed(0)}%`} />
+              <DistanceReadout label="Orbital radius" value={selected.radiusAU} unit="AU" />
             </>
           )}
           {/* A coast phase can now run a couple of real seconds on a longer transfer — this turns
@@ -73,8 +92,8 @@ export function AtlasHUD({
               to observation, not just while a body's own stats are also on screen. */}
           {inTransit && (
             <>
-              <span className="mono-label text-text-muted">Range &middot; {distanceRemaining.toFixed(2)} AU</span>
-              <span className="mono-label text-text-muted">ETA &middot; {timeRemaining.toFixed(1)}s</span>
+              <DistanceReadout label="Range" value={distanceRemaining} unit="AU" />
+              <DistanceReadout label="ETA" value={timeRemaining} unit="s" precision={1} />
             </>
           )}
           {showExploreLink && selected && (
@@ -85,11 +104,13 @@ export function AtlasHUD({
               Explore related ideas &rarr;
             </Link>
           )}
-        </div>
+        </TelemetryGroup>
       )}
 
-      <div className="absolute bottom-6 right-6">
-        <span className="mono-label text-text-muted">Prototype &middot; not integrated</span>
+      {/* Hidden below sm: at narrow widths this can collide with the Range/ETA block, which is
+          the more essential of the two — a meta/reviewer note yields first. */}
+      <div className="absolute bottom-6 right-6 hidden sm:block">
+        <MissionBadge>Prototype &middot; not integrated</MissionBadge>
       </div>
     </div>
   );
