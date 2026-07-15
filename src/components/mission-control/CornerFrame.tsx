@@ -12,9 +12,11 @@ const CORNER_BASE = "absolute h-2.5 w-2.5 border-bronze";
  * Four short bracket marks at each corner instead of a full drawn border — the "corner-bracket
  * frame" `docs/DESIGN_SYSTEM.md` specifies as the card replacement ("blueprint/engineering-
  * drawing convention... the corner brackets in bronze are the only accent") but that the site's
- * `orbit-frame` CSS utility never actually implemented (it draws a full border instead). Not
- * exported outside this module — `NodeInspector`/`RelationshipInspector` are its only consumers
- * for now; promote it if a third panel needs the same frame.
+ * `orbit-frame` CSS utility never actually implemented (it draws a full border instead).
+ * Originally internal to `NodeInspector`/`RelationshipInspector`; promoted to a public export once
+ * a third consumer (the Scientific Visualization Engine's demo grid, Phase 5) needed the same
+ * frame — reused, not reinvented, per the frozen Mission Control Language's own rule against
+ * parallel container styles.
  */
 export function CornerFrame({ children, className }: CornerFrameProps) {
   return (

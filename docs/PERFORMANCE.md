@@ -2,8 +2,49 @@
 
 Measured, not estimated, per Srinu's explicit instruction. Methodology, raw numbers, and honest
 limitations — nothing here is inferred from "the scene looks cheap." Covers the Signature
-Opening (Phase 0), the Orbital Atlas (Phase 1), the Knowledge Graph (Phase 2), and the Transition
-Engine (Phase 3).
+Opening (Phase 0), the Orbital Atlas (Phase 1), the Knowledge Graph (Phase 2), the Transition
+Engine (Phase 3), and the Scientific Visualization Engine (Phase 5).
+
+## Scientific Visualization Engine (Phase 5)
+
+Canvas2D, not WebGL — ten families sharing one rAF-driven renderer
+(`src/experience/visualization/core/VisualizationCanvas.tsx`). Profiled with all ten families
+visible and all five animated ones (orbital trajectory, wave propagation, flow field, parametric
+curve, construction diagram) running concurrently on the demo page — the realistic worst case,
+not a cherry-picked single family in isolation.
+
+| | avg | p95 | max |
+|---|---|---|---|
+| Desktop, real GPU | 16.61ms (60.2fps) | 18.30ms | 20.00ms |
+| 4× CPU throttle | 29.93ms (33.4fps) | 55.70ms | 98.40ms |
+
+Locked 60fps on desktop. Under 4× CPU throttle (a capable device temporarily constrained, not a
+genuine low-end device — which would also drop to the `low` quality tier's ~2.3× coarser grid
+sampling via `useVizQuality()`, and likely fare better than this number) frame time degrades to
+~33fps average with no multi-second stalls — graceful degradation, the same bar the earlier
+phases' own perf fixes were held to, not a lower one for being 2D.
+
+`wavePropagation` is almost certainly the single most expensive family — a per-cell `fillRect`
+heatmap over an ~85×85 grid, recomputed every frame from two point-source amplitude evaluations
+per cell. Not optimized (a single `putImageData` call would likely be meaningfully cheaper) because
+the aggregate numbers above already clear this project's performance bar without it — flagged here
+as the honest place to look first if a future pass needs more headroom, not fixed pre-emptively
+for a problem the measurements don't show yet.
+
+### Two real geometry bugs, found by looking at a screenshot
+
+`orbitalTrajectory`'s perihelion marker was computed by shifting an already focus-relative
+position (`orbitalPosition()`'s own `x = a·(cos E − e)` convention) by the focus offset a second
+time — a plausible-looking formula that was simply wrong. At the family's default eccentricity
+(0.55) this put the perihelion marker close enough to the focus that the "FOCUS" and "PERIHELION"
+text labels rendered on top of each other, illegible. The same screenshot caught a second bug at
+its own edge: the frame scale was sized to fit the semi-major axis (`a * 1.15`) but aphelion sits
+at `a(1+e)` from the focus, exceeding that past a low eccentricity — the "APHELION" label rendered
+clipped against the canvas edge. Both fixed at the source (the geometry formulas in
+`orbitalTrajectory.ts`), not by nudging label positions to paper over incorrect underlying
+geometry. Neither was caught by re-deriving the math on paper before writing the code — both were
+caught by actually rendering the default parameters and looking at the result, consistent with
+this project's standing methodology across every prior phase.
 
 ## A correction to earlier profiling: the "layout quirk" was a real bug
 

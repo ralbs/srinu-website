@@ -425,10 +425,49 @@ Six areas, per the refinement brief; "refine, do not redesign."
   panel's own CSS uses (`clampToViewport`'s `maxHeightFraction` option) instead of a second,
   independently-guessed number that could drift out of sync with it.
 
-### Procedural Illustration System (Phase 5) — not built yet
-Reusable generative illustration library (orbital trajectories, gravity fields, vector fields,
-topological surfaces, contour maps, wave propagation, engineering diagrams) for use throughout
-the site, not just Orbit Zero.
+### Scientific Visualization Engine (Phase 5) — built, all ten families demonstrated
+Renamed mid-brief from "Procedural Illustration System" — not a hand-authored illustration
+library, a reusable visualization system expressing scientific ideas through computation. Full
+architecture and per-family detail in `src/experience/visualization/README.md`; summarized here:
+
+- **Ten families, one shared engine.** Each is a `generate(params, t, quality) -> geometry` /
+  `draw(ctx, geometry, size, interaction) -> void` pair plugged into one shared canvas renderer
+  (`VisualizationCanvas`) — DPR-aware sizing, a single rAF loop skipped entirely under reduced
+  motion, hover-driven redraw decoupled from that loop. `generate` never touches a rendering
+  context; `draw` never computes geometry — the actual mechanism behind "generate visualizations
+  from parameters," not just a description of intent.
+- **Real math, not decoration.** Orbital trajectories reuse `orbital-mechanics.ts`'s real
+  Keplerian mechanics directly (the same code the Opening/Atlas/Knowledge Graph move by). Vector
+  fields and flow fields sample/integrate a real field function (rotation, inverse-square source,
+  dipole). Gravity field is a real Φ = −GM/√(r²+ε²) potential. Contour map uses real
+  marching-squares isoline extraction. Wave propagation is real two-source interference. The
+  parametric-curve and construction-diagram families animate as real construction sequences (a
+  Lissajous curve traced by its generating parameter; the two-foci string construction of an
+  ellipse). Reference geometry generates the full conic-section family — circle through
+  ellipse, parabola, hyperbola — from one continuous eccentricity parameter, the same quantity
+  orbital trajectory animates a body's motion along.
+- **Two real geometry bugs found by looking at a screenshot**, not assumed correct on paper: the
+  orbital-trajectory family's perihelion marker was shifted by the focus offset twice, collapsing
+  the "FOCUS"/"PERIHELION" labels into an unreadable overlap at moderate eccentricity; its frame
+  scale didn't account for aphelion's true distance from the focus, clipping that label at the
+  canvas edge. Both fixed at the source (the geometry formulas), not by moving the labels.
+- **Performance measured, not assumed**: locked 60fps desktop with all ten families visible and
+  all five animated ones running concurrently (the realistic worst case, not a cherry-picked
+  single family); ~33fps with no multi-second stalls under 4× CPU throttle. Full numbers in
+  `src/experience/visualization/README.md`.
+- **Accessible by construction**: every canvas `role="img"` with a real >150-character
+  description; reduced motion confirmed (not assumed) to stop the animation loop entirely via
+  pixel-identical sampling 600ms apart; every parameter control a real, natively-focusable,
+  natively-labeled HTML element (range inputs, radiogroup button sets) — never a canvas-drawn
+  control standing in for one.
+- **No new interface primitives** — built entirely from the frozen Mission Control Language
+  (`CornerFrame`, `CoordinateLabel`, `MissionBadge`), per explicit instruction. `CornerFrame` was
+  promoted from `NodeInspector`-internal to a public `mission-control` export for this third
+  consumer — reused, not reinvented, the same discipline that rule exists to enforce.
+
+Prototyped standalone at `/visualization-engine-prototype`; not yet integrated into any real page
+— awaiting this system's own design review, then the complete Experience Layer review covering
+all six systems together, before any of them is wired into real site navigation.
 
 ## 2D / GSAP motion patterns
 

@@ -18,3 +18,5 @@ export { NodeInspector } from "./NodeInspector";
 export type { NodeInspectorProps } from "./NodeInspector";
 export { RelationshipInspector } from "./RelationshipInspector";
 export type { RelationshipInspectorProps, RelationshipItem } from "./RelationshipInspector";
+export { CornerFrame } from "./CornerFrame";
+export type { CornerFrameProps } from "./CornerFrame";

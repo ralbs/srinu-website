@@ -156,11 +156,13 @@ Engine section and `ROADMAP.md`'s Phase 3 entry for the full account.
 ## 3D scoping
 
 **Superseded by the Experience Layer brief** (see `ROADMAP.md`) — the earlier "exactly two R3F
-scenes" budget below was correct for the Phase B pivot, but Srinu has since asked for five
-independent experience systems (Orbital Atlas, Knowledge Graph, Docking Transition, Mission
-Control HUD, Procedural Illustrations) plus the Signature Opening, several of which may
-legitimately touch R3F. Kept here for the reasoning it still contributes; scope gets revisited
-per-system as each is built, not pre-decided in the abstract.
+scenes" budget below was correct for the Phase B pivot, but Srinu has since asked for six
+independent experience systems (Orbital Atlas, Knowledge Graph, Transition Engine, Mission
+Control Language, the Scientific Visualization Engine) plus the Signature Opening, several of
+which may legitimately touch R3F. Kept here for the reasoning it still contributes; scope gets
+revisited per-system as each is built, not pre-decided in the abstract. As it turned out, the
+Scientific Visualization Engine (Phase 5) stayed Canvas2D throughout — none of its ten families
+needed 3D, consistent with the governing principle below.
 
 **95% of the interface is HTML, CSS, SVG, and GSAP** remains the governing principle regardless —
 R3F earns its place per signature moment, never by default.

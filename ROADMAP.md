@@ -188,10 +188,35 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       *estimate* independent of the panel's actual `max-h-[60%]` CSS, which undershot for long
       content and let the panel overrun the viewport, fixed by tying the clamp to the same
       percentage the CSS uses. Full account in `docs/MOTION.md`'s refinement-pass section.
-- [ ] **Phase 5 — Procedural Illustration System.** Reusable generative illustration library
-      (orbital trajectories, gravity fields, vector fields, topological surfaces, contour maps,
-      wave propagation, engineering diagrams) for use throughout the site.
-- [ ] **Design review** of all five systems together, before page implementation resumes.
+- [x] **Phase 5 — Scientific Visualization Engine.** Renamed mid-brief from "Procedural
+      Illustration System": not a hand-authored illustration library, a reusable visualization
+      system that expresses scientific ideas through computation. Ten families, each generating
+      real geometry from real parameters (never a hand-authored SVG shape or randomized
+      decoration) through one shared engine (`src/experience/visualization/core/`) — orbital
+      trajectories (reusing `orbital-mechanics.ts` directly), vector fields and flow fields
+      (raw arrows vs. Runge-Kutta-integrated streamlines through the same field function), a real
+      gravitational potential, topological surfaces with named critical points, marching-squares
+      contour extraction, two-source wave interference, Lissajous parametric curves, the two-foci
+      string construction of an ellipse, and the conic-section family from one continuous
+      eccentricity parameter. Prototyped standalone at `/visualization-engine-prototype`, all ten
+      demonstrated in isolation with real interactive controls (sliders, choice groups — eleven
+      real `<input type="range">` elements, three `role="radiogroup"` button groups, all
+      keyboard-operable). Found and fixed two real geometry bugs in the orbital-trajectory family
+      by looking at the rendered output, not by re-deriving the math on paper and trusting it — a
+      focus-offset double-shift that collapsed the perihelion/focus labels together, and a frame-
+      scale that didn't account for aphelion's true distance, clipping its label at the edge.
+      Measured (not assumed) performance: locked 60fps desktop with all five animated families
+      running concurrently, ~33fps with no multi-second stalls under 4× CPU throttle. Accessible
+      by construction: every canvas `role="img"` with a real >150-character description, reduced
+      motion confirmed to stop the animation loop entirely via pixel-identical sampling, every
+      control a real focusable/labeled HTML element. Built entirely from the frozen Mission
+      Control Language's existing primitives (`CornerFrame`, `CoordinateLabel`, `MissionBadge`) —
+      no new interface primitives introduced, per explicit instruction; `CornerFrame` promoted
+      from `NodeInspector`-internal to a public export for this third consumer. Full account in
+      `src/experience/visualization/README.md`.
+- [ ] **Complete Experience Layer review** — Signature Opening, Orbital Atlas, Knowledge Graph,
+      Transition Engine, Mission Control Language, and the Scientific Visualization Engine
+      together, before page implementation resumes on the remaining site pages.
 
 **Scope note on R3F usage:** the earlier "exactly two R3F scenes" budget (documented during
 Phase B) is superseded by this explicit five-system brief — Atlas, Knowledge Graph, and Docking
