@@ -169,12 +169,64 @@ first Phase 1 review per explicit feedback: orbital states rather than zoom leve
 reference frame rather than a central body, the Atlas data model unified with the shared
 knowledge graph, and a real, measured fix for a mobile performance blocker.
 
-- **Orbital states, not zoom levels.** The visitor changes state — `observation` → `transfer` →
-  `approach` / `capture` / `docked` (`atlasState.ts`) — not camera zoom. `transfer` is a real,
-  HUD-visible state covering the maneuver between any two rest states (a transfer orbit carries a
-  visitor between two orbits, same as it would a spacecraft), not an invisible tween — the motion
-  itself is legible as a mission event. `observation` carries a continuous scroll-driven altitude
-  rather than a discrete "system overview" stop; state changes only on a real action.
+- **Orbital states, not zoom levels.** The visitor changes state — `observation` →
+  `approach` / `capture` / `docked` (`atlasState.ts`'s `AtlasRestState`) — not camera zoom.
+  `observation` carries a continuous scroll-driven altitude rather than a discrete "system
+  overview" stop; state changes only on a real action.
+- **The maneuver between rest states is the shared Transition Engine (Phase 3 adoption).** As of
+  Phase 3's refinement brief ("Adopt the engine into the Atlas first. Treat the Atlas as the
+  proving ground."), Atlas no longer tracks its own "transfer" state or eases the camera with the
+  bespoke exponential-decay code Phase 1 shipped. Every rest-tier maneuver (approach → capture →
+  docked, and the return to observation) is a real `requestTransition` call into
+  `src/experience/shared/transitionEngine.ts` — the same trapezoidal-kinematics engine, same six
+  phases, same lifecycle events, that Phase 3's standalone demo proved out. `AtlasScene.tsx` only
+  steps it and applies the result; `cameraRig.ts`'s `computeCameraTarget` now does one job
+  (compute a destination), not two (destination *and* resolving an in-progress "transfer"). One
+  concrete win this bought for free: arrival used to be detected by a manual epsilon-distance
+  check against the camera (`onTransferArrived`, since removed) — the engine already knows when
+  it's arrived (`phase === "docked"`), so that check and its callback are gone entirely.
+  Continuous, scroll-driven altitude control stays outside the engine on purpose: a scroll gesture
+  has no fixed start/end distance for a trapezoidal profile to aim at, so it remains the original
+  bespoke ease, gated to only run while the engine itself is idle (`releaseToObservation` hands
+  control back to it once a return-to-observation transfer settles).
+  - **A genuine label-collision bug, found end-to-end testing this adoption, not by inspection.**
+    Three of the engine's six phase names (`Approach`, `Capture`, `Docked`) are, deliberately, the
+    same English words as three of Atlas's own rest-tier names — both describe the same real
+    maneuver stage at different scales (the engine's final ~30% of deceleration vs. the tier a
+    visitor settles at). Shown bare, the HUD couldn't distinguish "still decelerating toward the
+    destination" from "arrived and holding" — the verification pass's own test script hit this
+    first, reading a live "Approach" as arrival and clicking again mid-transit, which the engine
+    correctly rejected (`midTransit` guard) but the script (and a real visitor) had no way to
+    predict. Fixed with an arrow prefix — `→ Approach` while in transit, plain `Approach` once
+    settled — cheap, not decorative, and it's what actually made the rest of verification
+    possible to read.
+  - **A real interaction dead end, also found in the same pass, also fixed.** The bodies' invisible
+    click hitbox was a fixed world-space sphere (radius 0.32) sized for comfortable clicking at
+    observation's ~10–17 unit camera distance. At `docked` range (camera ~0.56 units from the
+    body — see `cameraRig.ts`'s docked offset), that same sphere subtends more than the entire
+    30° FOV: the hitbox covers the whole frame, so "click empty space to return to observation"
+    had no empty space left to click — a visitor who fully docked with a body had no way back
+    without reloading. Not caused by the Transition Engine (the camera-target distances are
+    unchanged; only how the camera gets there changed) but only actually surfaced by testing the
+    full docked → return-to-observation path end to end. Fixed by scaling the hitbox every frame
+    to hold a roughly constant *angular* size instead of a fixed world-space one — proportional
+    to live camera distance, clamped to a sane min/max (`AtlasScene.tsx`'s `HITBOX_*` constants).
+  - **Lifecycle events, adopted for real, not just demonstrated.** The "Explore related ideas"
+    link (which routes into the Knowledge Graph at the docked section's cluster — see the
+    Phase 2/Atlas unification notes below) used to depend on polling `orbitalState === "docked"`.
+    It now subscribes directly to the engine's `docked` and `transitionStart` events
+    (`useExploreLinkVisibility` in `AtlasPrototype.tsx`), checking `atlasState.restState` inside
+    the `docked` handler so a return-to-observation's own transient `docked` phase (immediately
+    released back to `observation`) doesn't false-trigger it. This is the concrete second
+    consumer the Phase 3 refinement brief asked for: "HUD... should subscribe to those events
+    rather than embedding transition-specific logic."
+  - **Performance held**: production-build frame-time sampling during an active
+    observation → approach transfer (six live-orbiting bodies, distance-scaled hitboxes, the
+    engine stepping every frame) measured 16.62ms average / 60.2fps, 17.70ms p95, 21.20ms worst
+    frame — matching the standalone Transition Engine demo's own locked-60fps result, confirming
+    the sibling-not-ancestor architecture (`CanvasHost`/`AtlasTelemetry` as siblings under a
+    stateless `AtlasPrototype`, mirroring `TransitionEngineExperience.tsx`) carried over without
+    reintroducing the React-Three-Fiber re-render bug Phase 3 found and fixed.
 - **Identity is a reference frame, not a body.** It's the coordinate origin the system is
   understood from — not a `KnowledgeNode`, has no mass, isn't rendered as a central sun. A
   restrained reference marker (a dim ring) sits at the origin instead. The six bodies orbit the

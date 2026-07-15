@@ -124,9 +124,19 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       locked 60fps (was ~28-38fps); mobile-throttled improved from an unusable ~10fps with
       multi-second stalls to ~35fps with one smaller, disclosed spike remaining. Full account in
       `docs/PERFORMANCE.md`, including a real, previously-mischaracterized layout bug (not a
-      "test quirk") found and fixed across all three prototype routes in the same pass. Not yet
-      wired into the Opening, Atlas, or Knowledge Graph — demonstrated independently first, per
-      the brief, awaiting review before those systems adopt it.
+      "test quirk") found and fixed across all three prototype routes in the same pass.
+      Extended with six lifecycle events (`transitionStart`/`burnComplete`/`coast`/`approach`/
+      `capture`/`docked` via `onTransitionEvent`) so consumers subscribe instead of polling/
+      diffing phase themselves, verified by direct computation for trapezoidal, triangular,
+      reduced-motion, and zero-distance cases. Adopted into the Orbital Atlas as the proving
+      ground per the refinement brief — replacing Atlas's own bespoke camera-easing with real
+      `requestTransition` calls, restructured with the same sibling-not-ancestor split that fixed
+      the memo bug above — confirmed at a matching locked 60.2fps in production, and surfaced two
+      real, previously-untested bugs in Atlas's own interaction layer (a HUD label collision
+      between the engine's phase names and Atlas's rest-tier names; a click-hitbox dead end at
+      "docked" range), both found and fixed during this adoption. Full account in
+      `docs/PERFORMANCE.md`'s "Orbital Atlas adopts the Transition Engine" section. Not yet wired
+      into the Opening or Knowledge Graph — those remain next, per the brief's own ordering.
 - [ ] **Phase 4 — Mission Control HUD.** Coordinate labels, mission identifiers, reference grid,
       trajectory indicators, subtle telemetry — a restrained component language, not a dashboard.
 - [ ] **Phase 5 — Procedural Illustration System.** Reusable generative illustration library

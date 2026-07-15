@@ -103,6 +103,68 @@ waypoint" and fell through to a misleading "In transit" label even once fully ar
 giving `docked`-at-home its own label ("Docked · Home") rather than changing the engine's phase
 semantics to paper over a display bug.
 
+## Orbital Atlas adopts the Transition Engine (Phase 3 proving ground)
+
+Per the Phase 3 refinement brief — "Adopt the engine into the Atlas first. Treat the Atlas as the
+proving ground. Verify behavior, performance, and interaction there" — before touching the
+Opening or Knowledge Graph. `AtlasScene.tsx`'s bespoke exponential-decay camera easing for
+approach/capture/docked/return-to-observation was replaced with real `requestTransition`/
+`stepTransition` calls into the same shared engine profiled above, restructured with the same
+sibling-not-ancestor split (`CanvasHost`/`AtlasTelemetry` under a stateless `AtlasPrototype`) that
+fixed the Transition Engine's own re-render bug, on the theory that reintroducing state into an
+ancestor of the Canvas would reintroduce the same class of bug. It didn't: production-build
+frame-time sampling during an active observation → approach transfer (the longest, most demanding
+case — six live-orbiting bodies, per-frame distance-scaled hitboxes, the engine stepping every
+frame) measured:
+
+| | avg | p95 | max |
+|---|---|---|---|
+| frame time | 16.62ms | 17.70ms | 21.20ms |
+| fps | 60.2 | — | — |
+
+Matches the standalone demo's own locked-60fps result — no regression from adding a second real
+consumer.
+
+Verification was end-to-end (Playwright driving the actual running `/atlas-prototype` page, not
+inspection), and it surfaced two real, previously-untested bugs — not in the Transition Engine
+itself, but in how Atlas's own rest-tier vocabulary and click geometry interact with it:
+
+1. **HUD label collision.** Atlas's rest tiers are named `approach`/`capture`/`docked` — the same
+   English words as three of the engine's own six phase names, both describing the same real
+   maneuver stage at different scales. Shown bare, a visitor mid-transit sees "Approach" and can't
+   tell it apart from having arrived. This verification pass's own test script hit it first: it
+   read a live in-transit "Approach" as settled, clicked again, and the click was (correctly)
+   swallowed by the engine's own `midTransit` guard — a real, reproducible false read, not a test
+   artifact. Fixed with an arrow prefix (`→ Approach` in transit, `Approach` once settled) in
+   `AtlasPrototype.tsx`'s `AtlasTelemetry`.
+2. **A genuine dead end at "docked."** The invisible click hitbox was a fixed-radius sphere (0.32
+   world units) sized for observation's ~10–17 unit camera distance. At docked range (camera
+   ~0.56 units from the body), that same sphere subtends more than the entire 30° FOV — the
+   hitbox covers the whole visible frame, so "click empty space to return to observation" had no
+   empty space left to click anywhere in the viewport. Pre-existing (the camera-target distances
+   in `cameraRig.ts` are unchanged by this adoption; only how the camera reaches them changed),
+   but only actually surfaced by testing the full docked → return-to-observation path with real
+   pixel-precise clicks, which no earlier phase's verification had done. Fixed by scaling the
+   hitbox every frame to a roughly constant *angular* size (proportional to live camera distance,
+   clamped) instead of a fixed world-space one — see `AtlasScene.tsx`'s `HITBOX_*` constants.
+
+Both were confirmed fixed by re-running the same end-to-end script: a full
+observation → approach → capture → docked → observation cycle now completes with unambiguous HUD
+labels at every step and a reachable "return to observation" click at every tier, zero console
+errors throughout.
+
+One open, honestly-disclosed observation rather than a bug: the engine's fixed velocity/
+acceleration constants (tuned against the standalone demo's own waypoint distances, up to ~9.9
+units) produce noticeably long single-tier transfers for Atlas's largest jump — observation's far
+framing to a body's approach point can be a 14+ unit distance, measured at roughly 4.5–5.5 seconds
+end to end, longer than the previous bespoke ease's roughly constant ~1.5–2s convergence
+regardless of distance. This is consistent with, not worse than, the already-reviewed standalone
+demo's own farthest waypoint (Gamma, ~9.9 units, ~4.4s) — the underlying kinematics are unchanged,
+Atlas's own distances just happen to reach farther. Left as-is rather than silently tuning the
+shared engine's constants (which would also change the Opening/Knowledge Graph/Research feel) or
+adding a per-caller override (more API surface than currently justified) — a call worth revisiting
+with the user if the felt pace doesn't hold up once this replaces real navigation.
+
 ## Knowledge Graph (Phase 2)
 
 Two real, root-caused performance bugs were found and fixed during this phase's own profiling —

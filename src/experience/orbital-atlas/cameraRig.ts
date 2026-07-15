@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { OrbitalState, RestState } from "./atlasState";
+import type { AtlasRestState } from "./atlasState";
 
 export interface CameraTarget {
   position: THREE.Vector3;
@@ -22,27 +22,24 @@ const scratchDir = new THREE.Vector3();
 const scratchOffset = new THREE.Vector3();
 
 /**
- * Writes the camera target for the current orbital state into `out`, mutating its fields in
- * place rather than allocating new Vector3s. This function runs every frame; the earlier version
- * returned a freshly-allocated `{ position: new THREE.Vector3(...), ... }` object on every call,
- * which is a very plausible source of the one-second mobile stall measured in the Phase 1 review
- * (garbage collection pauses under memory/CPU pressure) — see docs/PERFORMANCE.md.
- *
- * "transfer" resolves to whatever `transferTarget` is headed for, so the camera keeps smoothing
- * toward the real destination throughout the maneuver — the caller ends the transfer once the
- * camera actually arrives, not on a fixed timer.
+ * Writes the camera target for a given rest tier into `out`, mutating its fields in place rather
+ * than allocating new Vector3s — this runs both every frame (continuous observation-altitude
+ * easing) and once per click (as the Transition Engine's requested destination), and the earlier
+ * version's per-call allocation was a very plausible source of the one-second mobile stall
+ * measured in the Phase 1 review (garbage collection pauses under memory/CPU pressure) — see
+ * docs/PERFORMANCE.md. Since Phase 3's adoption of the shared Transition Engine, this function's
+ * only job is computing *destinations*; it no longer resolves an in-progress "transfer" state —
+ * the engine owns getting the camera there.
  */
 export function computeCameraTarget(
   out: CameraTarget,
-  orbitalState: OrbitalState,
-  transferTarget: RestState,
+  restState: AtlasRestState,
   observationAltitude: number,
   selectedPosition: THREE.Vector3 | null,
 ): void {
-  const resolved: RestState = orbitalState === "transfer" ? transferTarget : orbitalState;
   const p = selectedPosition ?? ORIGIN;
 
-  switch (resolved) {
+  switch (restState) {
     case "observation": {
       const a = THREE.MathUtils.clamp(observationAltitude, 0, 1);
       out.position.lerpVectors(FAR_POSITION, NEAR_POSITION, a);

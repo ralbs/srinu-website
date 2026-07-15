@@ -1,23 +1,21 @@
 /**
- * Orbital states, not camera zoom levels — per the Phase 1 review: "The visitor should feel like
- * they are changing orbital state rather than zooming a camera." Four are rest states the
- * visitor settles into; "transfer" is the maneuver between any two of them, and is itself a real,
- * HUD-visible state (a transfer orbit is what carries a spacecraft between two orbits) rather
- * than an invisible camera tween — that's what makes the motion itself legible as a mission
- * event instead of a dolly move.
+ * Rest tiers, not camera zoom levels — per the Phase 1 review: "The visitor should feel like they
+ * are changing orbital state rather than zooming a camera." Each is a destination the visitor
+ * settles into by clicking progressively closer to a body. The maneuver *between* any two tiers
+ * is no longer a state Atlas tracks itself — as of Phase 3's adoption, that's the shared
+ * Transition Engine's job (`src/experience/shared/transitionEngine.ts`), which has its own real,
+ * HUD-visible phases (transfer-burn/coast/approach/capture/docked) for a maneuver in progress.
+ * `AtlasRestState` only ever names *where the visitor is headed or has settled*, never "in
+ * transit" — the engine's `TransitionState.phase` is what tells the HUD a maneuver is under way.
  */
-export type OrbitalState = "observation" | "transfer" | "approach" | "capture" | "docked";
+export type AtlasRestState = "observation" | "approach" | "capture" | "docked";
 
-export const ORBITAL_STATE_LABEL: Record<OrbitalState, string> = {
+export const ATLAS_REST_LABEL: Record<AtlasRestState, string> = {
   observation: "Observation",
-  transfer: "Transfer",
   approach: "Approach",
   capture: "Capture",
   docked: "Docked",
 };
-
-/** The rest states transfer can resolve into — "transfer" never appears as a target itself. */
-export type RestState = Exclude<OrbitalState, "transfer">;
 
 /**
  * Plain mutable object, not React state — same pattern as the Signature Opening's OpeningState.
@@ -25,14 +23,17 @@ export type RestState = Exclude<OrbitalState, "transfer">;
  * to re-render.
  */
 export interface AtlasState {
-  orbitalState: OrbitalState;
-  /** What state a "transfer" is headed toward. Meaningless outside orbitalState === "transfer". */
-  transferTarget: RestState;
+  /** The tier the visitor is headed toward or has settled at — set synchronously the moment a
+   *  transition is requested, not on arrival, so it always names the real destination even while
+   *  the Transition Engine is still mid-maneuver getting there. */
+  restState: AtlasRestState;
   selectedBodyId: string | null;
   hoveredBodyId: string | null;
   /** 0 (far) – 1 (near). Continuous, scroll-driven camera distance while in "observation" — this
    *  replaces the old discrete "system overview" stop; altitude is a parameter of the
-   *  observation state, not a state of its own. */
+   *  observation state, not a state of its own. Deliberately NOT routed through the Transition
+   *  Engine: a scroll gesture has no fixed start/end distance to compute a trapezoidal profile
+   *  from, so it stays a continuous, bespoke ease — see AtlasScene.tsx. */
   observationAltitude: number;
   timeScale: number;
   elapsedOrbitalTime: number;
@@ -40,8 +41,7 @@ export interface AtlasState {
 
 export function createAtlasState(): AtlasState {
   return {
-    orbitalState: "observation",
-    transferTarget: "observation",
+    restState: "observation",
     selectedBodyId: null,
     hoveredBodyId: null,
     observationAltitude: 0,

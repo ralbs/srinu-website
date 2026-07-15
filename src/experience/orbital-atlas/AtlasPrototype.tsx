@@ -1,20 +1,165 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
+import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useHasWebGL } from "@/hooks/useHasWebGL";
-import { useDeviceQualityTier, QUALITY_PRESETS } from "@/experience/shared/useDeviceQualityTier";
+import { useDeviceQualityTier, QUALITY_PRESETS, type QualitySettings } from "@/experience/shared/useDeviceQualityTier";
+import {
+  createTransitionState,
+  requestTransition,
+  onTransitionEvent,
+  TRANSITION_PHASE_LABEL,
+  type TransitionState,
+  type TransitionPhase,
+} from "@/experience/shared/transitionEngine";
 import { AtlasScene } from "./AtlasScene";
 import { AtlasHUD } from "./AtlasHUD";
-import { createAtlasState, type OrbitalState, type RestState } from "./atlasState";
+import { createAtlasState, ATLAS_REST_LABEL, type AtlasRestState, type AtlasState } from "./atlasState";
+import { computeCameraTarget, createCameraTarget } from "./cameraRig";
+import { sectionBodies } from "./atlasData";
 
 const ALTITUDE_SENSITIVITY = 0.0016;
+const POLL_INTERVAL_MS = 83; // ~12Hz — same cadence as the Transition Engine prototype's own HUD
+
+function useAtlasTelemetryPolling(atlasState: AtlasState, transitionState: TransitionState) {
+  const [restState, setRestState] = useState<AtlasRestState>(atlasState.restState);
+  const [selectedBodyId, setSelectedBodyId] = useState<string | null>(atlasState.selectedBodyId);
+  const [hoveredBodyId, setHoveredBodyId] = useState<string | null>(atlasState.hoveredBodyId);
+  const [phase, setPhase] = useState<TransitionPhase>(transitionState.phase);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setRestState(atlasState.restState);
+      setSelectedBodyId(atlasState.selectedBodyId);
+      setHoveredBodyId(atlasState.hoveredBodyId);
+      setPhase(transitionState.phase);
+    }, POLL_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [atlasState, transitionState]);
+
+  return { restState, selectedBodyId, hoveredBodyId, phase };
+}
+
+/**
+ * The "Explore related ideas" link should appear once docked with a body, not merely once the
+ * engine reports "docked" — the engine's docked phase is generic (it also ends a return-to-
+ * observation maneuver). Subscribing to the engine's own lifecycle events, rather than polling
+ * and comparing restState/phase together every tick, is the concrete case this Atlas adoption
+ * was meant to prove out: "HUD... should subscribe to those events rather than embedding
+ * transition-specific logic" (Phase 3 refinement brief).
+ */
+function useExploreLinkVisibility(atlasState: AtlasState, transitionState: TransitionState) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const offDocked = onTransitionEvent(transitionState, "docked", () => {
+      setVisible(atlasState.restState === "docked");
+    });
+    const offStart = onTransitionEvent(transitionState, "transitionStart", () => setVisible(false));
+    return () => {
+      offDocked();
+      offStart();
+    };
+  }, [atlasState, transitionState]);
+  return visible;
+}
+
+interface CanvasHostProps {
+  hasWebGL: boolean;
+  cameraInit: { position: [number, number, number]; fov: number };
+  dpr: [number, number];
+  glConfig: { alpha: boolean; antialias: boolean };
+  quality: QualitySettings;
+  atlasState: AtlasState;
+  transitionState: TransitionState;
+  positions: React.RefObject<Record<string, THREE.Vector3>>;
+  reduced: boolean;
+  onSelectBody: (id: string) => void;
+  onPointerMissed: () => void;
+  onWheel: (event: React.WheelEvent) => void;
+}
+
+/**
+ * Rendered as a *sibling* of the telemetry HUD, never its ancestor — see AtlasTelemetry below and
+ * src/experience/transition-engine/TransitionEngineExperience.tsx, where this exact split was
+ * needed to stop a confirmed React 19 / R3F v9 issue: `React.memo` alone does not reliably stop a
+ * re-render from propagating into a Canvas subtree when an *ancestor* re-renders, even with zero
+ * prop changes. AtlasPrototype below holds no state of its own for the same reason.
+ */
+const CanvasHost = memo(function CanvasHost({
+  hasWebGL,
+  cameraInit,
+  dpr,
+  glConfig,
+  quality,
+  atlasState,
+  transitionState,
+  positions,
+  reduced,
+  onSelectBody,
+  onPointerMissed,
+  onWheel,
+}: CanvasHostProps) {
+  return (
+    <div className="absolute inset-0" onWheel={onWheel}>
+      {hasWebGL ? (
+        <Canvas camera={cameraInit} dpr={dpr} gl={glConfig} onPointerMissed={onPointerMissed}>
+          <AtlasScene
+            state={atlasState}
+            transitionState={transitionState}
+            positions={positions}
+            quality={quality}
+            reduced={reduced}
+            onSelectBody={onSelectBody}
+          />
+        </Canvas>
+      ) : (
+        <div className="flex h-full items-center justify-center">
+          <p className="mono-label text-text-muted">WebGL required for this prototype</p>
+        </div>
+      )}
+    </div>
+  );
+});
+
+interface AtlasTelemetryProps {
+  atlasState: AtlasState;
+  transitionState: TransitionState;
+}
+
+/** Owns the polling subscription and the event subscriptions itself — a sibling of CanvasHost,
+ *  never its ancestor, so neither a ~12Hz poll tick nor a lifecycle event has anywhere to cascade
+ *  into the Canvas tree. */
+function AtlasTelemetry({ atlasState, transitionState }: AtlasTelemetryProps) {
+  const { restState, selectedBodyId, hoveredBodyId, phase } = useAtlasTelemetryPolling(atlasState, transitionState);
+  const showExploreLink = useExploreLinkVisibility(atlasState, transitionState);
+
+  // Three of the engine's six phase names ("Approach", "Capture", "Docked") are, deliberately,
+  // the same words as three of Atlas's own rest-tier names — both describe the same real
+  // maneuver stage, just at different scales (the engine's final ~30% of deceleration vs. the
+  // tier a visitor settles at). Shown bare, that collision reads as a bug: a visitor mid-transfer
+  // sees "Approach" and reasonably assumes arrival, the same false read this integration's own
+  // verification pass hit first. The arrow marks "still under way toward" vs. "settled at."
+  const inTransit = phase !== "observation" && phase !== "docked";
+  const displayLabel = inTransit ? `→ ${TRANSITION_PHASE_LABEL[phase]}` : ATLAS_REST_LABEL[restState];
+
+  return (
+    <AtlasHUD
+      displayLabel={displayLabel}
+      selectedBodyId={selectedBodyId}
+      hoveredBodyId={hoveredBodyId}
+      showExploreLink={showExploreLink}
+    />
+  );
+}
 
 /**
  * Standalone prototype — deliberately NOT wired into the real site navigation yet. See
- * docs/MOTION.md's Orbital Atlas section: prototype independently, measure performance, present
- * a design review before replacing the current nav.
+ * docs/MOTION.md's Orbital Atlas section. As of Phase 3's adoption, this is the shared Transition
+ * Engine's proving ground: every discrete rest-tier maneuver (approach/capture/docked/return-to-
+ * observation) is a real `requestTransition` call, replacing the bespoke exponential-decay easing
+ * this prototype used through Phase 1/2.
  */
 export function AtlasPrototype() {
   const reduced = usePrefersReducedMotion();
@@ -22,90 +167,89 @@ export function AtlasPrototype() {
   const qualityTier = useDeviceQualityTier();
   const quality = QUALITY_PRESETS[qualityTier];
 
-  const stateRef = useRef(createAtlasState());
-  const [orbitalState, setOrbitalState] = useState<OrbitalState>("observation");
-  const [selectedBodyId, setSelectedBodyId] = useState<string | null>(null);
-  const [hoveredBodyId, setHoveredBodyId] = useState<string | null>(null);
+  const atlasStateRef = useRef(createAtlasState());
+  const transitionStateRef = useRef<TransitionState | null>(null);
+  if (!transitionStateRef.current) {
+    const initial = createCameraTarget();
+    transitionStateRef.current = createTransitionState(initial.position, initial.lookAt, initial.fov);
+  }
 
-  const beginTransfer = useCallback((target: RestState) => {
-    const s = stateRef.current;
-    s.transferTarget = target;
-    s.orbitalState = "transfer";
-    setOrbitalState("transfer");
+  const positionsRef = useRef<Record<string, THREE.Vector3>>({});
+  sectionBodies.forEach((body) => {
+    if (!positionsRef.current[body.id]) positionsRef.current[body.id] = new THREE.Vector3();
+  });
+
+  const requestScratch = useRef(createCameraTarget());
+
+  const requestAtlasTransition = useCallback((target: AtlasRestState) => {
+    const s = atlasStateRef.current;
+    s.restState = target;
+    const selectedPos = s.selectedBodyId ? (positionsRef.current[s.selectedBodyId] ?? null) : null;
+    computeCameraTarget(requestScratch.current, target, s.observationAltitude, selectedPos);
+    requestTransition(transitionStateRef.current!, {
+      position: requestScratch.current.position,
+      lookAt: requestScratch.current.lookAt,
+      fov: requestScratch.current.fov,
+    });
   }, []);
 
   const handleSelectBody = useCallback(
     (id: string) => {
-      const s = stateRef.current;
-      if (s.orbitalState === "transfer") return; // mid-maneuver — don't interrupt
+      const s = atlasStateRef.current;
+      const ts = transitionStateRef.current!;
+      const midTransit = ts.phase !== "observation" && ts.phase !== "docked";
+      if (midTransit) return; // mid-maneuver — don't interrupt
       if (s.selectedBodyId !== id) {
         s.selectedBodyId = id;
-        setSelectedBodyId(id);
-        beginTransfer("approach");
+        requestAtlasTransition("approach");
         return;
       }
       // Same body clicked again — move closer.
-      if (s.orbitalState === "approach") beginTransfer("capture");
-      else if (s.orbitalState === "capture") beginTransfer("docked");
+      if (s.restState === "approach") requestAtlasTransition("capture");
+      else if (s.restState === "capture") requestAtlasTransition("docked");
       // Already "docked": a real integration would navigate here.
     },
-    [beginTransfer],
+    [requestAtlasTransition],
   );
 
-  const handleHoverBody = useCallback((id: string | null) => {
-    setHoveredBodyId(id);
-  }, []);
-
   const handleMissedClick = useCallback(() => {
-    const s = stateRef.current;
-    if (s.orbitalState === "transfer") return;
+    const s = atlasStateRef.current;
+    const ts = transitionStateRef.current!;
+    const midTransit = ts.phase !== "observation" && ts.phase !== "docked";
+    if (midTransit) return;
     s.selectedBodyId = null;
-    setSelectedBodyId(null);
-    beginTransfer("observation");
-  }, [beginTransfer]);
-
-  const handleTransferArrived = useCallback(() => {
-    const s = stateRef.current;
-    if (s.orbitalState !== "transfer") return;
-    s.orbitalState = s.transferTarget;
-    setOrbitalState(s.transferTarget);
-  }, []);
+    requestAtlasTransition("observation");
+  }, [requestAtlasTransition]);
 
   const handleWheel = useCallback((event: React.WheelEvent) => {
-    const s = stateRef.current;
-    if (s.orbitalState !== "observation") return; // altitude only means something while observing
+    const s = atlasStateRef.current;
+    const ts = transitionStateRef.current!;
+    // Altitude only means something once fully settled in observation — not mid-return-transfer.
+    if (s.restState !== "observation" || ts.phase !== "observation") return;
     const next = s.observationAltitude + event.deltaY * ALTITUDE_SENSITIVITY;
     s.observationAltitude = Math.min(1, Math.max(0, next));
   }, []);
 
   const cameraInit = useMemo(() => ({ position: [0, 2.4, 15.5] as [number, number, number], fov: 52 }), []);
+  const glConfig = useMemo(() => ({ alpha: true, antialias: quality.antialias }), [quality.antialias]);
 
   return (
-    <div className="relative h-full w-full" onWheel={handleWheel}>
-      <div className="absolute inset-0">
-        {hasWebGL ? (
-          <Canvas
-            camera={cameraInit}
-            dpr={quality.dpr}
-            gl={{ alpha: true, antialias: quality.antialias }}
-            onPointerMissed={handleMissedClick}
-          >
-            <AtlasScene
-              state={stateRef.current}
-              quality={quality}
-              reduced={reduced}
-              onSelectBody={handleSelectBody}
-              onHoverBody={handleHoverBody}
-              onTransferArrived={handleTransferArrived}
-            />
-          </Canvas>
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <p className="mono-label text-text-muted">WebGL required for this prototype</p>
-          </div>
-        )}
-      </div>
-      <AtlasHUD orbitalState={orbitalState} selectedBodyId={selectedBodyId} hoveredBodyId={hoveredBodyId} />
+    <div className="relative h-full w-full">
+      <CanvasHost
+        hasWebGL={hasWebGL}
+        cameraInit={cameraInit}
+        dpr={quality.dpr}
+        glConfig={glConfig}
+        quality={quality}
+        atlasState={atlasStateRef.current}
+        transitionState={transitionStateRef.current}
+        positions={positionsRef}
+        reduced={reduced}
+        onSelectBody={handleSelectBody}
+        onPointerMissed={handleMissedClick}
+        onWheel={handleWheel}
+      />
+      <AtlasTelemetry atlasState={atlasStateRef.current} transitionState={transitionStateRef.current} />
     </div>
   );
 }
