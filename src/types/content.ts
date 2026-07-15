@@ -124,13 +124,23 @@ export interface Quote {
 }
 
 /**
- * The shared knowledge graph — one model, multiple visualizations. The Signature Opening
- * Experience (src/experience/opening) and the future Knowledge Graph (Phase 2,
- * src/experience/knowledge-graph) both render subsets of the same nodes/edges; neither owns a
- * bespoke node list. Visualization-specific placement (orbital elements, force-layout
- * coordinates, ...) is deliberately NOT part of this model — a book doesn't have an
- * eccentricity. See src/experience/shared/orbitAssignment.ts for how the opening experience
- * derives a layout from these nodes without storing layout data on the node itself.
+ * The shared knowledge graph — one model, multiple visualizations. This is not "nodes and
+ * edges" in the generic sense; it's a model of reasoning. Every node should be able to answer
+ * what it is, why it exists in this system, and (via typed-edge traversal, not a stored field —
+ * see below) what it influenced and what influenced it. Every edge names the specific kind of
+ * relationship it represents rather than a generic link or a cross-category flag — see
+ * `RelationshipType`. The Signature Opening Experience (src/experience/opening), the Orbital
+ * Atlas (src/experience/orbital-atlas), and the future Knowledge Graph (Phase 2,
+ * src/experience/knowledge-graph) all render subsets/scales of the same graph; none owns a
+ * bespoke node or edge list.
+ *
+ * Visualization-specific placement (orbital elements, force-layout coordinates, ...) is
+ * deliberately NOT part of this model — a book doesn't have an eccentricity. See
+ * src/experience/shared/orbitAssignment.ts for how the opening experience derives a layout from
+ * these nodes without storing layout data on the node itself. Likewise, "what this node
+ * influenced" / "what influenced it" are graph queries over typed edges, not stored fields —
+ * storing them would let them drift out of sync with the edges that are the actual source of
+ * truth.
  */
 export type KnowledgeNodeKind =
   | "domain"
@@ -154,17 +164,43 @@ export interface KnowledgeNode {
   cluster: string;
   /** Relative importance/connectedness — how much "mass" this idea has. */
   weight: number;
+  /** Answers "what is this?" — one or two plain sentences, no jargon assumed. */
+  summary: string;
+  /** Answers "why does it exist [in this system of thought]?" — its role or function, not a
+   *  taxonomy label. First-draft content in the same category as docs/CONTENT_GUIDE.md's
+   *  Thinking/Vision copy: grounded in what's already stated there, flagged for refinement as
+   *  more of Srinu's own material becomes available — never a fabricated personal anecdote. */
+  significance: string;
 }
 
+/**
+ * What kind of relationship this edge represents — the whole point of this model. Read an edge
+ * as a sentence: "{source} {type, humanized} {target}" — e.g. `{ source: "astronomy", target:
+ * "physics", type: "depends-on" }` reads "Astronomy depends on Physics." Direction matters and
+ * is NOT symmetric: "evolved-into" means source came first and became target; "derived-from",
+ * "inspired-by", and "depends-on" mean target came first and source built on it.
+ */
+export type RelationshipType =
+  | "inspired-by"
+  | "derived-from"
+  | "depends-on"
+  | "extends"
+  | "supports"
+  | "questions"
+  | "contrasts-with"
+  | "evolved-into";
+
 export interface KnowledgeEdge {
+  /** KnowledgeNode._id — see RelationshipType's doc comment for how to read source/target/type
+   *  together as a sentence. */
+  source: string;
   /** KnowledgeNode._id */
-  from: string;
-  /** KnowledgeNode._id */
-  to: string;
-  /** True if this connects across clusters rather than within one. */
-  bridge: boolean;
-  /** 0–1, how tightly related. Optional — most edges don't need it; the Orbital Atlas's
-   *  section-adjacency edges use it to derive angular placement (see atlasData.ts). Layout
-   *  itself still isn't stored here — this describes the relationship, not a position. */
+  target: string;
+  /** The specific kind of relationship — required. This is what makes an edge mean something,
+   *  rather than being a generic link or a same-cluster/cross-cluster categorization flag. */
+  type: RelationshipType;
+  /** 0–1, how strong/central this specific relationship is. Optional — most edges don't need it;
+   *  the Orbital Atlas's section-adjacency edges use it to derive angular placement (see
+   *  atlasData.ts). This is a magnitude on top of `type`, not a replacement for it. */
   strength?: number;
 }

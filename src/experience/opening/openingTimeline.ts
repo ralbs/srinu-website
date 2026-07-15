@@ -1,6 +1,7 @@
 import { gsap } from "@/lib/gsap";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
 import type { OpeningState } from "./openingState";
+import { relationshipOpacity } from "./visualStyle";
 
 export const OPENING_DURATION = 19; // seconds, matches the ~15-20s brief
 
@@ -65,7 +66,7 @@ export function buildOpeningTimeline({
   edges.forEach((edge, i) => {
     tl.to(
       state.edges[i],
-      { opacity: edge.bridge ? 0.28 : 0.5, duration: 0.6, ease: "power1.out" },
+      { opacity: relationshipOpacity(edge.type), duration: 0.6, ease: "power1.out" },
       CONNECTIONS_START + i * CONNECTIONS_SPACING,
     );
   });

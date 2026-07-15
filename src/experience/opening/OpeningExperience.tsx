@@ -41,7 +41,7 @@ export function OpeningExperience({ author, content, nodes, edges }: OpeningExpe
 
   const nodeIds = useMemo(() => new Set(nodes.map((n) => n._id)), [nodes]);
   const relevantEdges = useMemo(
-    () => edges.filter((e) => nodeIds.has(e.from) && nodeIds.has(e.to)),
+    () => edges.filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target)),
     [edges, nodeIds],
   );
 

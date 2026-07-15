@@ -91,7 +91,17 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       follow-up review before replacing real navigation. Still open: keyboard accessibility not
       yet extended to the Atlas's 6 bodies.
 - [ ] **Phase 2 — Knowledge Graph.** Books/papers/fields/projects/principles/people, fully
-      connected. Hover, focus, zoom, search, animated relationships, cluster expansion.
+      connected. Hover, focus, zoom, search, animated relationships, cluster expansion. Explicit
+      architectural requirement set before implementation: this is a model of reasoning, not a
+      force-directed graph built for its own sake — see `src/experience/knowledge-graph/README.md`.
+      Data model prerequisite complete: `KnowledgeEdge` now carries a required `type:
+      RelationshipType` (inspired-by/derived-from/depends-on/extends/supports/questions/
+      contrasts-with/evolved-into) instead of a generic `bridge` boolean, and every `KnowledgeNode`
+      answers "what is this" (`summary`) and "why does it exist" (`significance`); "what it
+      influenced"/"what influenced it" are computed via typed-edge traversal
+      (`src/experience/shared/knowledgeGraph.ts`), not stored. Applied to both the domain nodes
+      (`knowledge-nodes.ts`/`knowledge-edges.ts`) and the Atlas's section nodes
+      (`section-nodes.ts`/`section-edges.ts`), all consumers updated, verified via a clean build.
 - [ ] **Phase 3 — Docking Transition.** Orbital-transfer camera move + slow docking on entering a
       destination, undocking on return. Prototype independently; likely shared by the Atlas, the
       Knowledge Graph, and Research entries.

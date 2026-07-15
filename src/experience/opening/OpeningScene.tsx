@@ -179,8 +179,8 @@ export function OpeningScene({
     edges.forEach((edge, i) => {
       const line = connectionLines[i];
       if (!line) return;
-      const a = positions.current[edge.from];
-      const b = positions.current[edge.to];
+      const a = positions.current[edge.source];
+      const b = positions.current[edge.target];
       if (!a || !b) return;
 
       const posAttr = line.geometry.getAttribute("position") as THREE.BufferAttribute;
@@ -219,7 +219,7 @@ export function OpeningScene({
       ))}
 
       {edges.map((edge, i) => (
-        <primitive key={`edge-${edge.from}-${edge.to}`} object={connectionLines[i]} />
+        <primitive key={`edge-${edge.source}-${edge.target}`} object={connectionLines[i]} />
       ))}
 
       {nodes.map((node) => (

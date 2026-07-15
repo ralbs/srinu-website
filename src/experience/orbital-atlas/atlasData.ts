@@ -101,7 +101,7 @@ export function computeSectionPhases(
     phase[id] = (i / ids.length) * Math.PI * 2;
   });
 
-  const adjacency = edges.filter((e) => idSet.has(e.from) && idSet.has(e.to));
+  const adjacency = edges.filter((e) => idSet.has(e.source) && idSet.has(e.target));
   const ITERATIONS = 300;
   const LEARNING_RATE = 0.015;
 
@@ -113,11 +113,11 @@ export function computeSectionPhases(
     adjacency.forEach((edge) => {
       const strength = edge.strength ?? 0.3;
       const diff = Math.atan2(
-        Math.sin(phase[edge.to] - phase[edge.from]),
-        Math.cos(phase[edge.to] - phase[edge.from]),
+        Math.sin(phase[edge.target] - phase[edge.source]),
+        Math.cos(phase[edge.target] - phase[edge.source]),
       );
-      delta[edge.from] += diff * strength * LEARNING_RATE;
-      delta[edge.to] -= diff * strength * LEARNING_RATE;
+      delta[edge.source] += diff * strength * LEARNING_RATE;
+      delta[edge.target] -= diff * strength * LEARNING_RATE;
     });
     ids.forEach((id) => {
       let next = (phase[id] + delta[id]) % (Math.PI * 2);

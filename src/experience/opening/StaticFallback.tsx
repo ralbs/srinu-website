@@ -1,6 +1,6 @@
 import { orbitalPosition } from "@/experience/shared/orbital-mechanics";
 import { assignOrbitalElements } from "@/experience/shared/orbitAssignment";
-import { clusterColor } from "./visualStyle";
+import { clusterColor, relationshipOpacity } from "./visualStyle";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
 
 const WIDTH = 900;
@@ -37,19 +37,19 @@ export function StaticFallback({ nodes, edges }: StaticFallbackProps) {
       aria-label="A constellation of connected domains of thought orbiting a central point."
     >
       {edges.map((edge) => {
-        const from = points[edge.from];
-        const to = points[edge.to];
+        const from = points[edge.source];
+        const to = points[edge.target];
         if (!from || !to) return null;
         return (
           <line
-            key={`${edge.from}-${edge.to}`}
+            key={`${edge.source}-${edge.target}`}
             x1={from[0]}
             y1={from[1]}
             x2={to[0]}
             y2={to[1]}
             stroke="#b7bec9"
             strokeWidth={1}
-            opacity={edge.bridge ? 0.22 : 0.4}
+            opacity={relationshipOpacity(edge.type)}
           />
         );
       })}

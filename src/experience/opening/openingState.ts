@@ -1,4 +1,5 @@
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
+import { relationshipOpacity } from "./visualStyle";
 
 export interface NodeState {
   /** 0–1, drives the node mesh's opacity/scale as it becomes perceptible. */
@@ -62,6 +63,7 @@ export function applySettledState(state: OpeningState, edges: KnowledgeEdge[]): 
     n.colorProgress = 1;
   });
   state.edges.forEach((e, i) => {
-    e.opacity = edges[i]?.bridge ? 0.28 : 0.5;
+    const edgeType = edges[i]?.type;
+    e.opacity = edgeType ? relationshipOpacity(edgeType) : 0.4;
   });
 }
