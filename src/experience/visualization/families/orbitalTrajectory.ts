@@ -94,6 +94,12 @@ export const orbitalTrajectoryFamily: VisualizationFamily<OrbitalTrajectoryParam
     drawDot(ctx, ax, ay, 2.5, VIZ_COLORS.textMuted);
     drawDot(ctx, bx, by, 4, VIZ_COLORS.slateBright);
 
+    // Perihelion and the focus both sit on the world y=0 axis, so their canvas y-coordinates are
+    // identical — at a narrow canvas (small world-to-pixel scale) their x-coordinates can land
+    // close enough that same-row labels collide regardless of how correct the underlying geometry
+    // is. Found on an actual mobile-width screenshot, not assumed fine because desktop looked
+    // right: "FOCUS" goes *below* its dot, every other label above, so the two closest-together
+    // labels are never on the same text row no matter how tight the horizontal space gets.
     ctx.save();
     ctx.font = "10px var(--font-mono), monospace";
     ctx.fillStyle = VIZ_COLORS.textMuted;
@@ -101,7 +107,7 @@ export const orbitalTrajectoryFamily: VisualizationFamily<OrbitalTrajectoryParam
     ctx.fillText("PERIHELION", px, py - 10);
     ctx.fillText("APHELION", ax, ay + 16);
     ctx.fillStyle = VIZ_COLORS.bronzeBright;
-    ctx.fillText("FOCUS", fx, fy - 10);
+    ctx.fillText("FOCUS", fx, fy + 16);
     ctx.restore();
   },
 };
