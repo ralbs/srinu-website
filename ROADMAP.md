@@ -110,9 +110,23 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       `/knowledge-graph-prototype?cluster=<sectionId>` (`AtlasHUD.tsx`), and that page seeds its
       emphasis from exactly the domain nodes sharing that cluster value. One field drives both
       experiences; nothing is manually mapped between them.
-- [ ] **Phase 3 — Docking Transition.** Orbital-transfer camera move + slow docking on entering a
-      destination, undocking on return. Prototype independently; likely shared by the Atlas, the
-      Knowledge Graph, and Research entries.
+- [x] **Phase 3 — Transition Engine (Docking Transition).** Reframed per explicit brief: not a
+      page transition or camera animation but one shared, reusable engine
+      (`src/experience/shared/transitionEngine.ts`) every experience requests a transition from,
+      rather than each implementing its own camera-easing code. Six real phases (observation →
+      transfer-burn → coast → approach → capture → docked) driven by a real trapezoidal velocity
+      profile — closed-form kinematics, not an eased lerp — verified monotonic/exact by direct
+      computation before any rendering code existed. Prototyped standalone at
+      `/transition-engine-prototype` across four waypoints at varying distances (exercising both
+      trapezoidal and triangular profiles), with real keyboard accessibility. A genuine
+      `React.memo`-across-`<Canvas>` limitation was found and fixed during this phase's own
+      profiling (confirmed with a custom memo comparator, not guessed) — desktop now holds a
+      locked 60fps (was ~28-38fps); mobile-throttled improved from an unusable ~10fps with
+      multi-second stalls to ~35fps with one smaller, disclosed spike remaining. Full account in
+      `docs/PERFORMANCE.md`, including a real, previously-mischaracterized layout bug (not a
+      "test quirk") found and fixed across all three prototype routes in the same pass. Not yet
+      wired into the Opening, Atlas, or Knowledge Graph — demonstrated independently first, per
+      the brief, awaiting review before those systems adopt it.
 - [ ] **Phase 4 — Mission Control HUD.** Coordinate labels, mission identifiers, reference grid,
       trajectory indicators, subtle telemetry — a restrained component language, not a dashboard.
 - [ ] **Phase 5 — Procedural Illustration System.** Reusable generative illustration library

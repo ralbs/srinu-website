@@ -15,7 +15,7 @@ export const metadata: Metadata = {
  */
 export default function AtlasPrototypePage() {
   return (
-    <div className="relative h-[100svh] min-h-[38rem] overflow-hidden bg-graphite">
+    <div className="fixed inset-0 overflow-hidden bg-graphite">
       <AtlasPrototype />
     </div>
   );

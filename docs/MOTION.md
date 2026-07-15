@@ -235,12 +235,37 @@ added once real material exists, per the no-fabrication rule.
   `?cluster=<sectionId>` here, which seeds the graph's emphasis with exactly the nodes sharing
   that cluster — one field driving both experiences, no manual visual mapping between them.
 
-### Docking Transition (Phase 3) — not built yet
-Entering a Research/Atlas destination: orbital transfer, slow docking, natural expansion.
-Leaving: undocking. Prototype independently before integrating. Supersedes the earlier CSS-only
-scope correction for this transition — the brief has since dedicated a full phase to it, so the
-fuller 3D camera-transfer treatment is back in scope; revisit `DESIGN_SYSTEM.md`'s 3D-count
-framing when this is actually built.
+### Transition Engine / Docking Transition (Phase 3) — prototyped, not integrated
+Standalone preview at `/transition-engine-prototype`
+(`src/experience/shared/transitionEngine.ts` + `src/experience/transition-engine/`). Not a page
+transition, not a canned camera animation — a shared, reusable engine every experience is meant
+to *request* a transition from, not implement its own version of.
+
+- **Six real phases**: `observation → transfer-burn → coast → approach → capture → docked`.
+  Position is evaluated from a real trapezoidal velocity profile (constant max acceleration,
+  cruise if the distance allows it, constant max deceleration) — closed-form kinematics
+  (`v² = 2·a·d`, `d = ½·a·t²`), not an eased eponential-decay lerp like every other camera-move
+  in this codebase (Atlas/Opening/Knowledge Graph). Verified monotonic and exact by direct
+  computation before any rendering code was written.
+- **Short transfers never reach cruise velocity** (a triangular profile) — an honest consequence
+  of real distance, not a special case. Coast genuinely has zero acceleration, not an easing curve
+  that reads as "smooth."
+- **Position and look-at interpolate in lockstep**, along the same physically-derived fraction —
+  no independent rotation logic, no banking, no arc. "Capture" (camera aligns with destination)
+  falls out of the same interpolation reaching its endpoint, not a separate rotation-settle step.
+- **Reduced motion**: a requested transition resolves on the first step instead of simulating —
+  arrives at the destination, without the physical motion in between.
+- **Keyboard accessibility is real**, same precedent as the Knowledge Graph: a genuine tabbable
+  button per waypoint.
+- **A genuine `React.memo`-across-`<Canvas>` limitation was found and fixed during this phase's
+  own profiling** — not guessed, confirmed with a custom memo comparator. Full account in
+  `docs/PERFORMANCE.md`; the practical takeaway for any future experience built on this engine:
+  keep whatever holds frequently-updating telemetry/UI state as a *sibling* of the Canvas, never
+  its ancestor.
+
+Not yet wired into the Opening, Atlas, or Knowledge Graph — per the brief, this is demonstrated
+independently first, reviewed, and only then adopted by the systems that currently carry their
+own bespoke camera-easing code.
 
 ### Mission Control HUD (Phase 4) — not built yet
 Coordinate labels, mission identifiers, reference grid, trajectory indicators, subtle telemetry

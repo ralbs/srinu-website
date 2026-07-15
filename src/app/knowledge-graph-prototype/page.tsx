@@ -37,7 +37,7 @@ export default async function KnowledgeGraphPrototypePage({
     : null;
 
   return (
-    <div className="relative h-[100svh] min-h-[38rem] overflow-hidden bg-graphite">
+    <div className="fixed inset-0 overflow-hidden bg-graphite">
       <GraphExperience
         nodes={domainNodes}
         edges={edges}

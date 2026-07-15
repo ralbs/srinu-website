@@ -2,7 +2,106 @@
 
 Measured, not estimated, per Srinu's explicit instruction. Methodology, raw numbers, and honest
 limitations — nothing here is inferred from "the scene looks cheap." Covers the Signature
-Opening (Phase 0), the Orbital Atlas (Phase 1), and the Knowledge Graph (Phase 2).
+Opening (Phase 0), the Orbital Atlas (Phase 1), the Knowledge Graph (Phase 2), and the Transition
+Engine (Phase 3).
+
+## A correction to earlier profiling: the "layout quirk" was a real bug
+
+Prior sessions' profiling notes (Phase 1/2) described occasional squeezed/offset layouts in
+headless Playwright as a "test-environment quirk" and worked around it with a manual
+`window.dispatchEvent(new Event("resize"))` nudge before each test. That characterization was
+**wrong**, discovered while building this phase's own prototype: the standalone preview pages
+(`atlas-prototype`, `knowledge-graph-prototype`, `transition-engine-prototype`) wrapped their
+full-bleed content in a `<div className="h-[100svh]">` nested inside the site's normal flex-column
+layout, below a sticky header. `h-[100svh]` sizes to the *full* viewport regardless of how much
+space the flex layout actually allocated to that div once the header (and an intermediate
+`PageTransition` wrapper with no explicit height) are accounted for — so the div's own bottom
+edge silently overflowed past the visible viewport by the header's height. Confirmed by direct
+DOM measurement, not inferred: a bottom-anchored HUD element's `getBoundingClientRect()` reported
+`top: 912px` in a 900px-tall viewport.
+
+This is a real bug that affects real users' browsers identically to headless Playwright — the
+"needs a resize nudge" framing in earlier work was masking, not just working around, a genuine
+issue. Fixed by making all three prototype pages `fixed inset-0` instead — full-bleed content
+that doesn't depend on flexbox/percentage-height inheritance through an uncontrolled ancestor
+chain. Confirmed fixed: all three routes now report a correctly-sized `1440×900` canvas on first
+load, with zero workaround needed.
+
+## Transition Engine (Phase 3)
+
+The most significant finding of this phase wasn't in the Transition Engine's own kinematics code
+(which was allocation-free and correct from the first profiling pass — every lesson from Phase 1
+and 2 was applied proactively). It was a genuine, confirmed limitation of `React.memo` across a
+React Three Fiber `<Canvas>` boundary.
+
+### The bug: `React.memo` did not prevent re-renders here
+
+Desktop performance was badly wrong from the very first profile — ~28–38fps and 77–90% CPU busy
+for a scene with four small spheres, when idle-only (no transition ever requested) held a locked
+60fps at ~11% CPU on the identical scene. That gap — fine at rest, badly wrong the moment a
+transition was requested — was the real clue, and ruled out the simulation math itself (which
+runs identically whether idle or in transit) as the cause.
+
+Root-caused with a custom `React.memo` comparator, not guessed:
+
+```ts
+const TransitionEngineScene = memo(Component, function areEqual(prev, next) {
+  // ...compare every prop, log which one differs...
+});
+```
+
+The comparator correctly reported **zero prop differences** on every check — every prop passed
+to the memoized Scene component really was referentially stable (a ref object, a `useCallback`,
+a primitive) — and React re-invoked the component's render function anyway, dozens of times per
+second, for the full duration of any active transition. This is a genuine limitation of relying
+on `React.memo` to stop a re-render from propagating into a React Three Fiber `<Canvas>` subtree
+in this React 19 / R3F v9 configuration, confirmed by direct instrumentation, not assumed from
+a support thread.
+
+The actual fix was architectural, not another memoization attempt: `TransitionEngineExperience`
+no longer holds the telemetry-polling state that was driving the re-renders. It renders the
+Canvas (`CanvasHost`) and the polling-driven HUD/index (`TelemetryDisplay`) as **siblings**, both
+children of a parent that itself never re-renders at telemetry rate. With no re-rendering
+ancestor for the Canvas subtree to inherit from, the re-renders stopped entirely — confirmed by
+counting actual render invocations before and after (dozens per second → zero during a
+transition), not inferred from the frame-time improvement alone.
+
+A secondary, smaller finding in the same pass: telemetry was originally pushed from inside
+`useFrame` via a callback prop threaded out of the Canvas. Even fully memoized, that design meant
+*something* inside the Canvas tree called back into React ~12 times a second, sustained, for the
+whole transition — categorically different from the Atlas/Knowledge Graph's rare, discrete
+interaction-driven re-renders, which is why this class of bug didn't surface until a system with
+*sustained* per-frame-driven UI updates was built. Replaced with a plain `setInterval` reading the
+shared state ref directly, entirely outside any React Three Fiber render path.
+
+| | Desktop (real GPU, no throttle) | Mobile-emulated (4× CPU throttle, mobile UA) |
+|---|---|---|
+| Frame time avg | **16.66ms (60.0fps)** | 28.38ms (~35.2fps) |
+| Frame time p95 | 22.20ms | 63.90ms |
+| Frame time max | 27.20ms | 1620.20ms |
+| CPU busy | ~15.3% | ~84.0% |
+
+Desktop is now genuinely locked to 60fps with real headroom (27.2ms worst frame, ~15% CPU busy)
+— exactly what a scene this geometrically simple should achieve, and confirms the fix is
+complete on desktop, not just improved. Measured with the real workload the review demonstrates:
+cycling through all four waypoints (a range of distances, exercising both the trapezoidal and
+triangular velocity profiles) and back home.
+
+**Honestly still open**: mobile-throttled improved dramatically (from an unusable ~10–13fps with
+multi-second stalls to ~35fps average) but still shows one real spike per transition. Isolated to
+a single short transition, the worst frames land in the first ~300ms — consistent with a
+one-time cold-start cost (first click dispatch, first telemetry poll tick, first paint of the
+newly-visible phase text, all under 4× throttle at once) rather than a sustained per-frame
+problem. Not chased further this pass; flagged rather than hidden.
+
+### A correctness bug found in the same debugging pass, not performance-related
+
+Returning to "home" completes as a real transition like any other, so it correctly ends in the
+`docked` phase (not `observation` — that phase means "nothing has been requested yet", not
+"currently at rest"). The HUD's status line didn't have a case for "docked, but not at a named
+waypoint" and fell through to a misleading "In transit" label even once fully arrived. Fixed by
+giving `docked`-at-home its own label ("Docked · Home") rather than changing the engine's phase
+semantics to paper over a display bug.
 
 ## Knowledge Graph (Phase 2)
 
