@@ -67,6 +67,34 @@ prototype is the first consumer, not a special case; the Atlas, Knowledge Graph,
 Research pages are meant to replace their own bespoke camera-easing code with exactly this same
 call, once this design is approved.
 
+## Lifecycle events — the engine owns motion, other systems subscribe
+
+`stepTransition`/`requestTransition` are the only functions that read or write motion state.
+Everything that wants to *react* to a transition — HUD phase labels, telemetry, a procedural
+illustration that should pulse on capture, a future experience that wants to know when a docking
+completes — subscribes to a discrete event instead of re-deriving "did the phase just change" by
+polling `state.phase` and diffing it themselves:
+
+```ts
+const unsubscribe = onTransitionEvent(state, "docked", (state) => {
+  // react to arrival — state is the live TransitionState, read-only by convention
+});
+// later, e.g. in a useEffect cleanup:
+unsubscribe();
+```
+
+Six event types, one per lifecycle moment: `transitionStart`, `burnComplete`, `coast`,
+`approach`, `capture`, `docked`. `transitionStart` fires once per `requestTransition` call; each
+of the rest fires once, the first time its phase is entered during that transition —
+`emitPhaseTransition` in the engine module is a five-line diff against the previous phase, not a
+parallel state machine. A triangular profile (see above) never fires `coast`, because it never
+happens — verified directly: a 30-unit transfer fires `transitionStart, burnComplete, coast,
+approach, capture, docked`; a 0.5-unit transfer fires `transitionStart, burnComplete, approach,
+capture, docked`, with `coast` correctly absent. Reduced motion fires only `transitionStart,
+docked` — every intermediate phase is skipped along with the motion itself, honestly, since a
+reduced-motion visitor never experiences them. A zero-distance request (destination equals
+current position) fires `transitionStart, docked` synchronously, without a frame of transit.
+
 ## Performance — a real React/R3F limitation found and fixed, not just tuning
 
 Every allocation lesson from the Atlas's Phase 1 review and the Knowledge Graph's Phase 2 review

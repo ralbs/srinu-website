@@ -36,6 +36,26 @@ export const TRANSITION_PHASE_LABEL: Record<TransitionPhase, string> = {
   docked: "Docked",
 };
 
+/**
+ * Discrete lifecycle moments, distinct from the continuous `position`/`velocity`/`phase` fields
+ * a scene reads every frame. The engine owns motion; other systems (HUD, telemetry, procedural
+ * illustrations, future experiences) subscribe to these rather than each re-deriving "did the
+ * phase just change" by polling and diffing — that's exactly the transition-specific logic this
+ * is meant to keep out of every consumer. `transitionStart` fires once per `requestTransition`
+ * call; the rest fire once each, the first time their phase is entered during that transition.
+ * A transition that never reaches cruise velocity (a triangular profile — see
+ * `computeTrapezoidalProfile`) never fires `coast`, honestly, because that phase never happens.
+ */
+export type TransitionEventType =
+  | "transitionStart"
+  | "burnComplete"
+  | "coast"
+  | "approach"
+  | "capture"
+  | "docked";
+
+export type TransitionEventListener = (state: TransitionState) => void;
+
 /** World units/second — one physical character shared by every transition this engine performs,
  *  not tuned per experience or per request. */
 const MAX_ACCELERATION = 2.2;
@@ -80,6 +100,41 @@ export interface TransitionState {
   position: THREE.Vector3;
   lookAt: THREE.Vector3;
   fov: number;
+
+  /** One `Set` per event type — plain data, not an event-target polyfill, so subscribing never
+   *  needs a DOM or Node EventEmitter dependency. */
+  listeners: Record<TransitionEventType, Set<TransitionEventListener>>;
+}
+
+function createListenerRegistry(): Record<TransitionEventType, Set<TransitionEventListener>> {
+  return {
+    transitionStart: new Set(),
+    burnComplete: new Set(),
+    coast: new Set(),
+    approach: new Set(),
+    capture: new Set(),
+    docked: new Set(),
+  };
+}
+
+/**
+ * Subscribes to a lifecycle event, returning an unsubscribe function — the same shape as a React
+ * `useEffect` cleanup, so a consumer typically does `useEffect(() => onTransitionEvent(state,
+ * "docked", handler), [state])` and never has to manage a listener set by hand.
+ */
+export function onTransitionEvent(
+  state: TransitionState,
+  type: TransitionEventType,
+  listener: TransitionEventListener,
+): () => void {
+  state.listeners[type].add(listener);
+  return () => {
+    state.listeners[type].delete(listener);
+  };
+}
+
+function emit(state: TransitionState, type: TransitionEventType): void {
+  state.listeners[type].forEach((listener) => listener(state));
 }
 
 export function createTransitionState(
@@ -106,6 +161,7 @@ export function createTransitionState(
     position: initialPosition.clone(),
     lookAt: initialLookAt.clone(),
     fov: initialFov,
+    listeners: createListenerRegistry(),
   };
 }
 
@@ -208,6 +264,8 @@ export function requestTransition(state: TransitionState, request: TransitionReq
   state.distance = distance;
   state.elapsed = 0;
 
+  emit(state, "transitionStart");
+
   if (distance < 0.001) {
     state.phase = "docked";
     state.duration = 0;
@@ -216,6 +274,7 @@ export function requestTransition(state: TransitionState, request: TransitionReq
     state.tDecel = 0;
     state.peakVelocity = 0;
     state.velocity = 0;
+    emit(state, "docked");
     return;
   }
 
@@ -226,6 +285,19 @@ export function requestTransition(state: TransitionState, request: TransitionReq
   state.duration = profile.duration;
   state.peakVelocity = profile.peakVelocity;
   state.phase = "transfer-burn";
+}
+
+/** Fires the events implied by moving from `from` to `to` — `burnComplete` when leaving the burn
+ *  segment (regardless of which phase follows), then the entry event for whichever phase was just
+ *  reached. If a slow frame skips a phase entirely (e.g. straight from transfer-burn to capture),
+ *  only the phase actually landed on fires — an honest simplification: what a consumer sees is the
+ *  phase that's real *now*, not a replay of ones that were true for zero observed frames. */
+function emitPhaseTransition(state: TransitionState, from: TransitionPhase, to: TransitionPhase): void {
+  if (from === to) return;
+  if (from === "transfer-burn") emit(state, "burnComplete");
+  if (to === "coast" || to === "approach" || to === "capture" || to === "docked") {
+    emit(state, to);
+  }
 }
 
 /**
@@ -240,15 +312,19 @@ export function stepTransition(state: TransitionState, deltaSeconds: number, red
   if (state.phase === "observation" || state.phase === "docked") return;
 
   if (reduced) {
+    // Reduced motion skips straight to the destination — a visitor who asked for this never
+    // experiences transfer-burn/coast/approach/capture, so only "docked" fires, honestly.
     state.position.copy(state.targetPosition);
     state.lookAt.copy(state.targetLookAt);
     state.fov = state.targetFov;
     state.velocity = 0;
     state.phase = "docked";
     state.elapsed = state.duration;
+    emit(state, "docked");
     return;
   }
 
+  const previousPhase = state.phase;
   state.elapsed += deltaSeconds;
   const t = Math.min(state.elapsed, state.duration);
   const s = state.distance > 0 ? THREE.MathUtils.clamp(distanceCoveredAt(t, state) / state.distance, 0, 1) : 1;
@@ -258,6 +334,8 @@ export function stepTransition(state: TransitionState, deltaSeconds: number, red
   state.fov = THREE.MathUtils.lerp(state.startFov, state.targetFov, s);
   state.velocity = velocityAt(t, state);
   state.phase = phaseAt(t, state);
+
+  emitPhaseTransition(state, previousPhase, state.phase);
 }
 
 /** Releases the engine back to "observation" without a transition — for a scene that wants to
