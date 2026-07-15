@@ -55,11 +55,12 @@ export const GraphScene = memo(function GraphScene({
   onHoverNode,
   onFocusNode,
 }: GraphSceneProps) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const groupRefs = useRef<Record<string, THREE.Group | null>>({});
   const coreMaterialRefs = useRef<Record<string, THREE.MeshBasicMaterial | null>>({});
   const glowMaterialRefs = useRef<Record<string, THREE.MeshBasicMaterial | null>>({});
   const driftTime = useRef(0);
+  const screenScratch = useRef(new THREE.Vector3());
 
   const layout = useMemo(() => computeGraphLayout(nodes, edges), [nodes, edges]);
   const depthCount = useMemo(() => maxDepth(layout) + 1, [layout]);
@@ -190,6 +191,30 @@ export const GraphScene = memo(function GraphScene({
     edgeLines.forEach((line, i) => {
       (line.material as THREE.LineBasicMaterial).opacity = state.edgeOpacity[i] ?? 1;
     });
+
+    // Live screen-space position of whichever node is active, for NodeInspector to attach itself
+    // to (see GraphState.screenPosition) — projects the node's base layout position, deliberately
+    // *without* the per-node breathing offset applied above. The panel is polled at 12Hz (see
+    // GraphHUD's useNodeScreenPosition), much slower than the ~60Hz breathing oscillation;
+    // sampling a moving sine wave at an unrelated rate produces visible aliasing (small,
+    // directionless jitter) rather than a smooth follow. The base position is static apart from
+    // real camera motion, so it tracks cleanly at any poll rate. `null` when nothing is active or
+    // the node has rotated behind the camera (projected z outside [-1, 1] in NDC space).
+    const activeNodeId = state.focusedNodeId ?? state.hoveredNodeId;
+    const activePos = activeNodeId ? layout[activeNodeId] : null;
+    if (activePos) {
+      screenScratch.current.set(activePos.x, 0, activePos.z).project(camera);
+      if (screenScratch.current.z >= -1 && screenScratch.current.z <= 1) {
+        state.screenPosition = {
+          x: ((screenScratch.current.x + 1) / 2) * size.width,
+          y: ((1 - screenScratch.current.y) / 2) * size.height,
+        };
+      } else {
+        state.screenPosition = null;
+      }
+    } else {
+      state.screenPosition = null;
+    }
 
     // Camera as observer — gentle idle drift when nothing is focused; a slow, deliberate approach
     // toward a focused node's neighborhood otherwise. Never an instant cut.

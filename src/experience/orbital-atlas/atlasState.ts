@@ -37,6 +37,12 @@ export interface AtlasState {
   observationAltitude: number;
   timeScale: number;
   elapsedOrbitalTime: number;
+  /** Live projected screen position of whatever the HUD's detail panel should attach itself to —
+   *  the selected body, or the origin reference frame while a transit with no selection (the
+   *  return-to-observation maneuver) is under way. Written every frame by `AtlasScene`'s useFrame
+   *  (see the projection note there); `null` when there's nothing to attach to or the target has
+   *  rotated behind the camera. Phase 4 refinement brief's "spatial information" requirement. */
+  screenPosition: { x: number; y: number } | null;
 }
 
 export function createAtlasState(): AtlasState {
@@ -47,5 +53,6 @@ export function createAtlasState(): AtlasState {
     observationAltitude: 0,
     timeScale: 1,
     elapsedOrbitalTime: 0,
+    screenPosition: null,
   };
 }

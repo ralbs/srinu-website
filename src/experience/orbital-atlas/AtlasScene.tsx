@@ -52,6 +52,7 @@ const HITBOX_REFERENCE_DISTANCE = 12;
 const HITBOX_MIN_RADIUS = 0.05;
 const HITBOX_MAX_RADIUS = 0.4;
 const hitboxScratch = new THREE.Vector3();
+const ORIGIN = new THREE.Vector3(0, 0, 0);
 
 export function AtlasScene({
   state,
@@ -61,13 +62,14 @@ export function AtlasScene({
   reduced = false,
   onSelectBody,
 }: AtlasSceneProps) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const groupRefs = useRef<Record<string, THREE.Group | null>>({});
   const coreMaterialRefs = useRef<Record<string, THREE.MeshBasicMaterial | null>>({});
   const hitboxRefs = useRef<Record<string, THREE.Mesh | null>>({});
   const posScratch = useRef<[number, number, number]>([0, 0, 0]);
   const observationTarget = useRef(createCameraTarget());
   const driftTime = useRef(0);
+  const screenScratch = useRef(new THREE.Vector3());
 
   const pathLines = useMemo(() => {
     const map: Record<string, THREE.Line> = {};
@@ -104,6 +106,26 @@ export function AtlasScene({
       opacity: 0.4,
     });
     return new THREE.Line(geometry, material);
+  }, []);
+
+  // A restrained trajectory construction line — the reference frame to whichever body is
+  // hovered/selected, echoing engineering-drawing construction/reference lines rather than
+  // decoration: it states a real relationship (this is the body currently under consideration)
+  // the HUD's own distance/affinity readouts already describe in text. Fades in/out rather than
+  // snapping, and stays a thin dash, never competing with the orbital paths themselves. Phase 4
+  // refinement brief's "signature details" — recognition without visual noise.
+  const constructionLine = useMemo(() => {
+    const geometry = new THREE.BufferGeometry().setFromPoints([ORIGIN, ORIGIN]);
+    const material = new THREE.LineDashedMaterial({
+      color: REFERENCE_COLOR,
+      transparent: true,
+      opacity: 0,
+      dashSize: 0.08,
+      gapSize: 0.06,
+    });
+    const line = new THREE.Line(geometry, material);
+    line.computeLineDistances();
+    return line;
   }, []);
 
   useFrame((_, delta) => {
@@ -155,6 +177,23 @@ export function AtlasScene({
       }
     });
 
+    // Trajectory construction line — origin to whichever body is under consideration, fading
+    // with it rather than snapping (see the useMemo above for why this exists).
+    {
+      const attachId = state.selectedBodyId ?? state.hoveredBodyId;
+      const lineMaterial = constructionLine.material as THREE.LineDashedMaterial;
+      const targetOpacity = attachId ? 0.35 : 0;
+      lineMaterial.opacity += (targetOpacity - lineMaterial.opacity) * Math.min(delta * 4, 1);
+      if (attachId) {
+        const bodyPos = positions.current[attachId];
+        const posAttr = constructionLine.geometry.attributes.position as THREE.BufferAttribute;
+        posAttr.setXYZ(0, ORIGIN.x, ORIGIN.y, ORIGIN.z);
+        posAttr.setXYZ(1, bodyPos.x, bodyPos.y, bodyPos.z);
+        posAttr.needsUpdate = true;
+        constructionLine.computeLineDistances();
+      }
+    }
+
     // Camera: a discrete rest-tier maneuver (any transfer requested by a click — see
     // AtlasPrototype.tsx's requestAtlasTransition) is owned entirely by the shared Transition
     // Engine once requested; this component only steps it and applies the result. Continuous,
@@ -202,6 +241,31 @@ export function AtlasScene({
     }
     // else: the engine is idle (phase === "observation") and restState is a non-observation tier
     // — settled at approach/capture/docked, camera already holds that target, nothing to do.
+
+    // Live screen-space position for the HUD's detail panel to attach itself to (see
+    // AtlasState.screenPosition) — the selected body's held position, or the origin reference
+    // frame while a transit with no selection (the return-to-observation maneuver) is under way,
+    // so the panel still has something real to track rather than vanishing mid-transfer. Placed
+    // after the camera update above, so this reflects the camera transform actually used to
+    // render this frame, not the previous one.
+    const attachTarget = state.selectedBodyId
+      ? positions.current[state.selectedBodyId]
+      : transitionState.phase !== "observation"
+        ? ORIGIN
+        : null;
+    if (attachTarget) {
+      screenScratch.current.copy(attachTarget).project(camera);
+      if (screenScratch.current.z >= -1 && screenScratch.current.z <= 1) {
+        state.screenPosition = {
+          x: ((screenScratch.current.x + 1) / 2) * size.width,
+          y: ((1 - screenScratch.current.y) / 2) * size.height,
+        };
+      } else {
+        state.screenPosition = null;
+      }
+    } else {
+      state.screenPosition = null;
+    }
   });
 
   return (
@@ -213,6 +277,7 @@ export function AtlasScene({
       ))}
 
       <primitive object={referenceMarker} />
+      <primitive object={constructionLine} />
 
       {sectionBodies.map((body) => (
         <group

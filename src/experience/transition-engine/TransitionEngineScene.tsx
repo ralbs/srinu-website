@@ -12,6 +12,12 @@ export interface TransitionEngineSceneProps {
    *  to highlight), not simulation state, so it lives alongside `state` rather than inside the
    *  engine itself. Mutated by the same handler that calls requestTransition. */
   dockedIdRef: React.RefObject<string | null>;
+  /** Written every frame with the current destination marker's live projected screen position
+   *  (the target waypoint, or the home/reference marker while heading back to it) — lets the
+   *  telemetry panel attach itself to the actual trajectory endpoint instead of a fixed HUD
+   *  corner (Phase 4 refinement brief). A plain ref, not React state, for the same reason
+   *  `dockedIdRef` is: written from inside useFrame, polled from a sibling of this Canvas. */
+  screenPositionRef: React.RefObject<{ x: number; y: number } | null>;
   reduced?: boolean;
   onSelectWaypoint: (waypoint: Waypoint) => void;
 }
@@ -22,6 +28,7 @@ const DOCKED_COLOR = "#d9a06a";
 // otherwise run per marker, per frame. Same fix as the Atlas's Phase 1 review.
 const MARKER_COLOR_OBJ = new THREE.Color(MARKER_COLOR);
 const DOCKED_COLOR_OBJ = new THREE.Color(DOCKED_COLOR);
+const ORIGIN = new THREE.Vector3(0, 0, 0);
 
 /**
  * Memoized — `state` and `dockedIdRef` are stable ref objects (mutated in place, never
@@ -39,11 +46,13 @@ const DOCKED_COLOR_OBJ = new THREE.Color(DOCKED_COLOR);
 export const TransitionEngineScene = memo(function TransitionEngineScene({
   state,
   dockedIdRef,
+  screenPositionRef,
   reduced = false,
   onSelectWaypoint,
 }: TransitionEngineSceneProps) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const markerRefs = useRef<Record<string, THREE.Mesh | null>>({});
+  const screenScratch = useRef(new THREE.Vector3());
 
   useFrame((_, delta) => {
     stepTransition(state, delta, reduced);
@@ -65,6 +74,22 @@ export const TransitionEngineScene = memo(function TransitionEngineScene({
       if (!material.color.equals(targetColor)) material.color.copy(targetColor);
       mesh.scale.setScalar(isDocked ? 1.3 : 1);
     });
+
+    // Live screen-space position of the current destination marker — the target/docked waypoint,
+    // or the origin reference marker while idle/heading home — for the telemetry panel to attach
+    // itself to (see TransitionEngineExperience's screenPositionRef). Placed after the camera
+    // update above so this reflects the transform actually used to render this frame.
+    const targetWaypoint = dockedIdRef.current ? waypoints.find((wp) => wp.id === dockedIdRef.current) : null;
+    const attachTarget = targetWaypoint ? targetWaypoint.markerPosition : ORIGIN;
+    screenScratch.current.copy(attachTarget).project(camera);
+    if (screenScratch.current.z >= -1 && screenScratch.current.z <= 1) {
+      screenPositionRef.current = {
+        x: ((screenScratch.current.x + 1) / 2) * size.width,
+        y: ((1 - screenScratch.current.y) / 2) * size.height,
+      };
+    } else {
+      screenPositionRef.current = null;
+    }
   });
 
   return (

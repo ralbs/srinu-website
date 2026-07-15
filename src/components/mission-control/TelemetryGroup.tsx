@@ -1,10 +1,14 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface TelemetryGroupProps {
   children: ReactNode;
   align?: "start" | "end";
   className?: string;
+  /** Passed through untouched — lets a spatially-attached consumer (see
+   *  `experience/shared/spatialAttachment.ts`) position this group via inline `left`/`top`
+   *  without needing its own wrapper element. */
+  style?: CSSProperties;
 }
 
 /**
@@ -14,9 +18,9 @@ export interface TelemetryGroupProps {
  * experience gets the same spacing rhythm between telemetry lines instead of each hand-tuning
  * `gap-1` vs `gap-1.5` independently.
  */
-export function TelemetryGroup({ children, align = "start", className }: TelemetryGroupProps) {
+export function TelemetryGroup({ children, align = "start", className, style }: TelemetryGroupProps) {
   return (
-    <div className={cn("flex flex-col gap-1", align === "end" && "items-end text-right", className)}>
+    <div style={style} className={cn("flex flex-col gap-1", align === "end" && "items-end text-right", className)}>
       {children}
     </div>
   );

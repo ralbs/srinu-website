@@ -116,15 +116,21 @@ component, not two independent implementations of the same idea. This is real co
 communicate, not cosmetic flourish — see `BRAND.md`: "if a visitor notices the nav before they
 notice the content, it's overbuilt." No dashboard gauges, no dense telemetry walls.
 
-### Mission Control Language (Phase 4 — built)
+### Mission Control Language (Phase 4 — built, refined, FROZEN)
 Ten reusable primitives in `src/components/mission-control/` — `CoordinateLabel`,
 `SectionIdentifier`, `StatusLine`, `MissionBadge`, `TrajectoryIndicator`, `DistanceReadout`,
 `TelemetryGroup`, `ReferenceGrid`, `NodeInspector`, `RelationshipInspector` — the formalized
 version of the mono-label/middle-dot/corner-badge vocabulary the Atlas, Knowledge Graph, and
 Transition Engine HUDs had each independently converged on. Every experience consumes these
 rather than hand-rolling its own labels; demonstrated across all four Experience Layer systems
-plus the primary nav in the Phase 4 design review. Full behavior spec and the accessibility/
-responsive-tier contract in [`MOTION.md`](./MOTION.md)'s Mission Control Language section.
+plus the primary nav in the Phase 4 design review, then refined once more (spatial attachment,
+a canonical `ORBIT-NN` mission taxonomy, a typography-hierarchy pass, information-density
+reduction, one signature detail) and explicitly **frozen** — Phase 5 onward consumes this
+language rather than extending it. Two shared support modules live in `src/experience/shared/`:
+`missionTaxonomy.ts` (the canonical section identifiers) and `spatialAttachment.ts` (viewport-
+clamping for panels that track a live screen-projected point instead of a fixed corner). Full
+behavior spec and the accessibility/responsive-tier contract in [`MOTION.md`](./MOTION.md)'s
+Mission Control Language section.
 
 ### GravityField (signature R3F moment #1)
 A single contained Three.js scene: a deformed-plane grid (vertex displacement, distance-based

@@ -1,6 +1,7 @@
 "use client";
 
 import { TRANSITION_PHASE_LABEL, type TransitionPhase } from "@/experience/shared/transitionEngine";
+import { clampToViewport } from "@/experience/shared/spatialAttachment";
 import {
   StatusLine,
   CoordinateLabel,
@@ -22,6 +23,10 @@ export interface TransitionEngineHUDProps {
   destinationId: string | null;
   distanceRemaining: number;
   timeRemaining: number;
+  /** The current destination marker's (or, idle, the origin's) live projected screen position —
+   *  see TransitionEngineExperience's screenPositionRef. `null` positions the telemetry block at
+   *  a fixed fallback instead of floating in the void. */
+  screenPosition: { x: number; y: number } | null;
 }
 
 const VELOCITY_BAR_WIDTH = 160;
@@ -49,6 +54,7 @@ export function TransitionEngineHUD({
   destinationId,
   distanceRemaining,
   timeRemaining,
+  screenPosition,
 }: TransitionEngineHUDProps) {
   const docked = dockedId ? waypoints.find((w) => w.id === dockedId) : null;
   const destination = destinationId ? waypoints.find((w) => w.id === destinationId) : null;
@@ -81,14 +87,23 @@ export function TransitionEngineHUD({
         </TelemetryGroup>
       </div>
 
-      <div className="absolute bottom-6 left-16">
-        <TelemetryGroup>
-          {inTransit && (
-            <>
-              <DistanceReadout label="Range" value={distanceRemaining} unit="u" />
-              <DistanceReadout label="ETA" value={timeRemaining} unit="s" precision={1} />
-            </>
-          )}
+      {/* Silence as a design tool (Phase 4 refinement brief): at rest, velocity is always exactly
+          zero and range/ETA don't exist yet — a bare "0.00 u/s" readout communicates nothing, so
+          this entire block simply isn't there until a transfer is actually under way. Spatially
+          attached to the destination marker (or the origin while idle-but-in-transit, i.e.
+          heading home) rather than a fixed corner, so the telemetry reads as belonging to the
+          trajectory it describes. */}
+      {inTransit && (
+        <TelemetryGroup
+          className="pointer-events-none absolute transition-all duration-150 ease-out"
+          style={
+            screenPosition
+              ? clampToViewport(screenPosition.x, screenPosition.y, { panelWidth: 220, panelHeight: 190 })
+              : { left: 64, top: 480 }
+          }
+        >
+          <DistanceReadout label="Range" value={distanceRemaining} unit="u" />
+          <DistanceReadout label="ETA" value={timeRemaining} unit="s" precision={1} />
           <DistanceReadout label="Velocity" value={velocity} unit="u/s" />
           <div className="border border-border-strong" style={{ width: VELOCITY_BAR_WIDTH, height: 4 }}>
             {/* transform: scaleX() is GPU-compositable — animating `width` instead forces a
@@ -100,7 +115,7 @@ export function TransitionEngineHUD({
           </div>
           <ReferenceGrid ticks={5} width={VELOCITY_BAR_WIDTH} />
         </TelemetryGroup>
-      </div>
+      )}
 
       {/* Hidden below sm: at narrow widths this can collide with the Range/ETA/velocity block,
           which is the more essential of the two — a meta/reviewer note yields first. */}

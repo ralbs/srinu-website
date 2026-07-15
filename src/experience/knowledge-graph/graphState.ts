@@ -24,6 +24,14 @@ export interface GraphState {
   /** Per-edge-index current opacity, same easing treatment. */
   edgeOpacity: Record<number, number>;
   driftTime: number;
+  /** The active node's (focused, else hovered) live projected screen position, written every
+   *  frame by `GraphScene`'s existing useFrame — `null` when nothing is active or the node has
+   *  rotated behind the camera. Lets `NodeInspector` feel attached to the node itself rather than
+   *  living in a fixed HUD corner (Phase 4 refinement brief's "spatial information" requirement),
+   *  without adding a new React re-render source: this is a plain mutated field, read via rAF
+   *  polling in a sibling of the Canvas, the same pattern the Transition Engine and Atlas already
+   *  use for their own per-frame telemetry. */
+  screenPosition: { x: number; y: number } | null;
 }
 
 /**
@@ -58,6 +66,7 @@ export function createGraphState(
     nodeOpacity,
     edgeOpacity,
     driftTime: 0,
+    screenPosition: null,
   };
 }
 

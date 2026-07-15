@@ -171,7 +171,23 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       code: HUD status text rendering behind the site's sticky header on all three `fixed inset-0`
       prototype routes, and the waypoint/node index lists then colliding with the taller status
       block that fix produced. Full account in the Phase 4 design review artifact and
-      `docs/MOTION.md`'s Mission Control Language section.
+      `docs/MOTION.md`'s Mission Control Language section. **Refined once more ("consistent" →
+      "iconic") and FROZEN** per explicit instruction — no additional visual language in future
+      phases, Phase 5 onward consumes this language rather than extending it. Refinement covered:
+      spatial attachment (detail panels now track the node/body/marker they describe via live 3D→
+      2D projection instead of a fixed corner, shared clamping in
+      `src/experience/shared/spatialAttachment.ts`); a canonical `ORBIT-NN` mission taxonomy
+      (`src/experience/shared/missionTaxonomy.ts`, matching `section-nodes.ts`'s six sections
+      exactly, deliberately not imposed on the live nav's own numbering until each section is
+      actually rebuilt); a typography-hierarchy fix (`NodeInspector`'s title promoted from
+      `mono-label` to real editorial type, mono reserved for genuine coordinate/telemetry
+      annotation); an information-density pass (the Transition Engine's velocity telemetry no
+      longer renders at all outside an active transfer — "silence as a design tool"); and one
+      signature detail (a restrained dashed trajectory-construction line in the Atlas). Found and
+      fixed one more real bug in the same pass: the spatial panels' viewport clamp used a height
+      *estimate* independent of the panel's actual `max-h-[60%]` CSS, which undershot for long
+      content and let the panel overrun the viewport, fixed by tying the clamp to the same
+      percentage the CSS uses. Full account in `docs/MOTION.md`'s refinement-pass section.
 - [ ] **Phase 5 — Procedural Illustration System.** Reusable generative illustration library
       (orbital trajectories, gravity fields, vector fields, topological surfaces, contour maps,
       wave propagation, engineering diagrams) for use throughout the site.

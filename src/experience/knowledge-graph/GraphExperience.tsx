@@ -133,6 +133,7 @@ export function GraphExperience({
       </div>
 
       <GraphHUD
+        state={stateRef.current}
         nodes={nodes}
         edges={edges}
         hoveredNodeId={hoveredNodeId}

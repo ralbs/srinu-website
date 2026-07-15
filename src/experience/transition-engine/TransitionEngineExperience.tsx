@@ -19,7 +19,11 @@ import { homeTarget, type Waypoint } from "./destinations";
 
 const POLL_INTERVAL_MS = 83; // ~12Hz — enough for a readable live velocity readout
 
-function useTelemetryPolling(state: TransitionState, dockedIdRef: React.RefObject<string | null>) {
+function useTelemetryPolling(
+  state: TransitionState,
+  dockedIdRef: React.RefObject<string | null>,
+  screenPositionRef: React.RefObject<{ x: number; y: number } | null>,
+) {
   const [phase, setPhase] = useState<TransitionPhase>("observation");
   const [velocity, setVelocity] = useState(0);
   const [peakVelocity, setPeakVelocity] = useState(0);
@@ -32,6 +36,10 @@ function useTelemetryPolling(state: TransitionState, dockedIdRef: React.RefObjec
   const [destinationId, setDestinationId] = useState<string | null>(null);
   const [distanceRemaining, setDistanceRemaining] = useState(0);
   const [timeRemaining, setTimeRemaining] = useState(0);
+  // The current destination waypoint's live projected screen position (written by
+  // TransitionEngineScene's useFrame) — lets the telemetry panel attach itself to the actual
+  // trajectory's endpoint instead of a fixed HUD corner (Phase 4 refinement brief).
+  const [screenPosition, setScreenPosition] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -42,11 +50,12 @@ function useTelemetryPolling(state: TransitionState, dockedIdRef: React.RefObjec
       setDestinationId(state.phase === "observation" ? null : dockedIdRef.current);
       setDistanceRemaining(state.position.distanceTo(state.targetPosition));
       setTimeRemaining(Math.max(state.duration - state.elapsed, 0));
+      setScreenPosition(screenPositionRef.current ? { ...screenPositionRef.current } : null);
     }, POLL_INTERVAL_MS);
     return () => window.clearInterval(id);
-  }, [state, dockedIdRef]);
+  }, [state, dockedIdRef, screenPositionRef]);
 
-  return { phase, velocity, peakVelocity, dockedId, destinationId, distanceRemaining, timeRemaining };
+  return { phase, velocity, peakVelocity, dockedId, destinationId, distanceRemaining, timeRemaining, screenPosition };
 }
 
 interface CanvasHostProps {
@@ -56,6 +65,7 @@ interface CanvasHostProps {
   glConfig: { alpha: boolean; antialias: boolean };
   state: TransitionState;
   dockedIdRef: React.RefObject<string | null>;
+  screenPositionRef: React.RefObject<{ x: number; y: number } | null>;
   reduced: boolean;
   onSelectWaypoint: (waypoint: Waypoint) => void;
   onPointerMissed: () => void;
@@ -80,6 +90,7 @@ const CanvasHost = memo(function CanvasHost({
   glConfig,
   state,
   dockedIdRef,
+  screenPositionRef,
   reduced,
   onSelectWaypoint,
   onPointerMissed,
@@ -91,6 +102,7 @@ const CanvasHost = memo(function CanvasHost({
           <TransitionEngineScene
             state={state}
             dockedIdRef={dockedIdRef}
+            screenPositionRef={screenPositionRef}
             reduced={reduced}
             onSelectWaypoint={onSelectWaypoint}
           />
@@ -105,14 +117,15 @@ const CanvasHost = memo(function CanvasHost({
 interface TelemetryDisplayProps {
   state: TransitionState;
   dockedIdRef: React.RefObject<string | null>;
+  screenPositionRef: React.RefObject<{ x: number; y: number } | null>;
   onSelectWaypoint: (waypoint: Waypoint) => void;
 }
 
 /** Owns the polling subscription itself — a sibling of CanvasHost, never its ancestor, so a
  *  ~12Hz telemetry update here has nothing to cascade into the Canvas tree. */
-function TelemetryDisplay({ state, dockedIdRef, onSelectWaypoint }: TelemetryDisplayProps) {
-  const { phase, velocity, peakVelocity, dockedId, destinationId, distanceRemaining, timeRemaining } =
-    useTelemetryPolling(state, dockedIdRef);
+function TelemetryDisplay({ state, dockedIdRef, screenPositionRef, onSelectWaypoint }: TelemetryDisplayProps) {
+  const { phase, velocity, peakVelocity, dockedId, destinationId, distanceRemaining, timeRemaining, screenPosition } =
+    useTelemetryPolling(state, dockedIdRef, screenPositionRef);
   return (
     <>
       <TransitionEngineHUD
@@ -123,6 +136,7 @@ function TelemetryDisplay({ state, dockedIdRef, onSelectWaypoint }: TelemetryDis
         destinationId={destinationId}
         distanceRemaining={distanceRemaining}
         timeRemaining={timeRemaining}
+        screenPosition={screenPosition}
       />
       <TransitionEngineIndex dockedId={dockedId} onSelectWaypoint={onSelectWaypoint} />
     </>
@@ -147,6 +161,7 @@ export function TransitionEngineExperience() {
     stateRef.current = createTransitionState(home.position, home.lookAt, home.fov);
   }
   const dockedIdRef = useRef<string | null>(null);
+  const screenPositionRef = useRef<{ x: number; y: number } | null>(null);
 
   const handleSelectWaypoint = useCallback((waypoint: Waypoint) => {
     dockedIdRef.current = waypoint.id;
@@ -177,11 +192,17 @@ export function TransitionEngineExperience() {
         glConfig={glConfig}
         state={stateRef.current}
         dockedIdRef={dockedIdRef}
+        screenPositionRef={screenPositionRef}
         reduced={reduced}
         onSelectWaypoint={handleSelectWaypoint}
         onPointerMissed={handleReturnHome}
       />
-      <TelemetryDisplay state={stateRef.current} dockedIdRef={dockedIdRef} onSelectWaypoint={handleSelectWaypoint} />
+      <TelemetryDisplay
+        state={stateRef.current}
+        dockedIdRef={dockedIdRef}
+        screenPositionRef={screenPositionRef}
+        onSelectWaypoint={handleSelectWaypoint}
+      />
     </div>
   );
 }

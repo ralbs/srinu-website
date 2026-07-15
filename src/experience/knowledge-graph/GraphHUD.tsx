@@ -1,7 +1,9 @@
 "use client";
 
-import type { ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { nodeInfluence } from "@/experience/shared/knowledgeGraph";
+import { missionSectionFor } from "@/experience/shared/missionTaxonomy";
+import { clampToViewport } from "@/experience/shared/spatialAttachment";
 import {
   StatusLine,
   CoordinateLabel,
@@ -10,9 +12,11 @@ import {
   RelationshipInspector,
   MissionBadge,
 } from "@/components/mission-control";
+import type { GraphState } from "./graphState";
 import type { KnowledgeNode, KnowledgeEdge, RelationshipType } from "@/types/content";
 
 export interface GraphHUDProps {
+  state: GraphState;
   nodes: KnowledgeNode[];
   edges: KnowledgeEdge[];
   hoveredNodeId: string | null;
@@ -23,6 +27,22 @@ export interface GraphHUDProps {
   /** Section label the visitor docked from in the Atlas, if they arrived via `?cluster=` — see
    *  app/knowledge-graph-prototype/page.tsx. Persistent context, not tied to hover/focus state. */
   dockedFromLabel?: string | null;
+}
+
+const POLL_INTERVAL_MS = 83; // ~12Hz — same cadence as the Atlas/Transition Engine telemetry
+
+/** Mirrors `state.screenPosition` into React state at the same cadence the rest of this codebase
+ *  polls per-frame engine state — GraphHUD is already a sibling of the Canvas (see
+ *  GraphExperience.tsx), never its ancestor, so this has nothing to cascade into the R3F tree. */
+function useNodeScreenPosition(state: GraphState) {
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setPosition(state.screenPosition ? { ...state.screenPosition } : null);
+    }, POLL_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [state]);
+  return position;
 }
 
 const RELATIONSHIP_LABEL: Record<RelationshipType, string> = {
@@ -46,6 +66,7 @@ const RELATIONSHIP_LABEL: Record<RelationshipType, string> = {
  * sticky 53px-tall site header occupies — see AtlasHUD.tsx for the full account of this.
  */
 export function GraphHUD({
+  state,
   nodes,
   edges,
   hoveredNodeId,
@@ -58,6 +79,8 @@ export function GraphHUD({
   const activeId = focusedNodeId ?? hoveredNodeId;
   const active = activeId ? nodes.find((n) => n._id === activeId) : null;
   const influence = activeId ? nodeInfluence(activeId, nodes, edges) : null;
+  const activeSection = active ? missionSectionFor(active.cluster) : undefined;
+  const screenPosition = useNodeScreenPosition(state);
 
   function handleSearch(event: ChangeEvent<HTMLInputElement>) {
     onSearchChange(event.target.value);
@@ -100,8 +123,16 @@ export function GraphHUD({
       </div>
 
       {active && influence && (
-        <div className="pointer-events-none absolute bottom-20 left-6 max-h-[60%] max-w-md overflow-y-auto">
-          <NodeInspector title={active.label} summary={active.summary} detail={active.significance}>
+        <div
+          className="pointer-events-none absolute max-h-[60%] max-w-md overflow-y-auto transition-all duration-150 ease-out"
+          style={clampToViewport(screenPosition?.x ?? 24, screenPosition?.y ?? 500, { maxHeightFraction: 0.6 })}
+        >
+          <NodeInspector
+            title={active.label}
+            eyebrow={activeSection ? `${activeSection.code} · ${activeSection.label}` : undefined}
+            summary={active.summary}
+            detail={active.significance}
+          >
             <RelationshipInspector
               heading="Influenced by"
               items={influence.influencedBy.map((link) => ({

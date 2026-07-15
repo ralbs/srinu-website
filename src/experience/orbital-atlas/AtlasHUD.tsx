@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { missionSectionFor } from "@/experience/shared/missionTaxonomy";
+import { clampToViewport } from "@/experience/shared/spatialAttachment";
 import {
   StatusLine,
   CoordinateLabel,
@@ -26,6 +28,10 @@ export interface AtlasHUDProps {
   inTransit: boolean;
   distanceRemaining: number;
   timeRemaining: number;
+  /** The selected body's (or, mid-return-to-observation, the origin's) live projected screen
+   *  position — see AtlasState.screenPosition. `null` positions the detail panel at a fixed
+   *  fallback instead of floating in the void. */
+  screenPosition: { x: number; y: number } | null;
 }
 
 /**
@@ -47,9 +53,11 @@ export function AtlasHUD({
   inTransit,
   distanceRemaining,
   timeRemaining,
+  screenPosition,
 }: AtlasHUDProps) {
   const selected = sectionBodies.find((b) => b.id === selectedBodyId);
   const hovered = sectionBodies.find((b) => b.id === hoveredBodyId);
+  const selectedSection = selected ? missionSectionFor(selected.id) : undefined;
 
   return (
     <div className="pointer-events-none absolute inset-0 px-6 pb-6 pt-20">
@@ -79,9 +87,17 @@ export function AtlasHUD({
       </div>
 
       {(selected || inTransit) && (
-        <TelemetryGroup className="absolute bottom-6 left-6">
+        <TelemetryGroup
+          className="pointer-events-none absolute transition-all duration-150 ease-out"
+          style={
+            screenPosition
+              ? clampToViewport(screenPosition.x, screenPosition.y, { panelWidth: 320, panelHeight: 260 })
+              : { left: 24, top: 480 }
+          }
+        >
           {selected && (
             <>
+              {selectedSection && <CoordinateLabel label={selectedSection.code} value={selectedSection.label} tone="accent" />}
               <CoordinateLabel label="Reference affinity" value={`${(selected.referenceStrength * 100).toFixed(0)}%`} />
               <DistanceReadout label="Orbital radius" value={selected.radiusAU} unit="AU" />
             </>

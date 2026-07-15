@@ -332,7 +332,10 @@ adaptive-duration math and the informative-coast telemetry) in
 Adopted by the Orbital Atlas (see above) as the proving ground; not yet wired into the Opening or
 Knowledge Graph, which still carry their own bespoke camera-easing code.
 
-### Mission Control Language (Phase 4) — built, demonstrated across all four systems
+### Mission Control Language (Phase 4) — FROZEN, all future work consumes it
+Approved and refined once more ("consistent" → "iconic") before being frozen per explicit
+instruction: no additional visual language gets introduced in future phases. Phase 5 (Procedural
+Illustration) and anything after consumes this language rather than extending it.
 Renamed mid-brief from "Mission Control HUD" — not a HUD component kit, the complete visual
 language of the site. Ten reusable primitives in `src/components/mission-control/`
 (`CoordinateLabel`, `SectionIdentifier`, `StatusLine`, `MissionBadge`, `TrajectoryIndicator`,
@@ -370,6 +373,57 @@ vocabulary the Atlas/Knowledge Graph/Transition Engine HUDs had already converge
   (fixed with `pt-20` in place of the site's usual `p-6`); the waypoint/node index lists then
   colliding with the now-taller status block that fix produced (fixed by moving them from
   `top-24` to `top-36`). Full account in the Phase 4 design review artifact.
+
+#### Refinement pass — "consistent" to "iconic", then frozen
+Six areas, per the refinement brief; "refine, do not redesign."
+
+- **Spatial information.** Detail panels now emerge from the geometry they describe instead of
+  living in a fixed corner: the Knowledge Graph's `NodeInspector` tracks the active node's live
+  3D→2D projected screen position; the Atlas's destination panel tracks the selected body (or the
+  origin reference frame while returning to observation); the Transition Engine's Range/ETA/
+  velocity telemetry tracks the current destination marker. Shared clamping logic
+  (`src/experience/shared/spatialAttachment.ts`) keeps every panel's anchor fully inside the
+  viewport. Global state with no single spatial referent (the top-left phase/status line,
+  interaction hints, the corner badge) deliberately stays fixed — per the brief, "use fixed HUD
+  positions only when spatial positioning would reduce clarity." Position tracking polls at the
+  same ~12Hz cadence as the rest of this codebase's telemetry, deliberately projecting the node's
+  *base* layout position rather than its per-frame breathing offset — sampling a ~60Hz sine wave
+  at 12Hz produces aliased jitter, not a smooth follow (found by reasoning through the math before
+  writing the code, not by observing it look wrong first).
+- **Mission taxonomy.** One canonical `ORBIT-NN` identifier per section
+  (`src/experience/shared/missionTaxonomy.ts`) — Identity/Curiosity/Thinking/Research/Knowledge/
+  Vision/Collaborate, matching `section-nodes.ts`'s existing six sections exactly, nothing
+  invented. Used wherever a section is referenced: the Opening's hero label, the Knowledge Graph's
+  per-node "which section" eyebrow, the Atlas's destination panel. Deliberately **not** applied to
+  the live primary nav's own numbering: `content/data/navigation.ts` numbers only pages that are
+  actually built and rebuilt for Project ORBIT, and imposing the full canonical numbering (with
+  gaps for Curiosity/Research/Knowledge, which don't have live pages yet) on real, shipped
+  navigation would misrepresent what's actually there — the same reasoning that file's own
+  comment already gives for not renaming "Works"/"Journal" yet. The nav adopts the taxonomy's
+  numbers and labels page by page, as each section is actually rebuilt, per `ROADMAP.md`'s phased
+  plan, not retroactively.
+- **Typography hierarchy.** `NodeInspector`'s `title` (a node's real name — actual content) moved
+  from `mono-label` to `font-display`; the mono treatment is now reserved for its new `eyebrow`
+  slot (a genuine `ORBIT-NN` coordinate reference) and the smaller relationship/meta text around
+  it. Per the brief: "avoid allowing technical labels to visually compete with primary content."
+- **Information density.** The Transition Engine's Velocity/bar/`ReferenceGrid` block no longer
+  renders at all outside an active transfer — at rest, velocity is always exactly zero and there's
+  no range/ETA yet, so a bare "0.00 u/s" communicated nothing. "Silence should remain a design
+  tool": the block's *absence* at rest is itself part of the language now, not an oversight.
+- **Signature details.** One restrained trajectory construction line in the Atlas — a thin dashed
+  line from the reference frame to whichever body is hovered/selected, fading in/out rather than
+  snapping, echoing engineering-drawing construction/reference lines. States a real relationship
+  the HUD's own text already describes (this is the body under consideration); never competes with
+  the orbital paths themselves. The `ORBIT-NN` codes surfacing throughout (see mission taxonomy
+  above) double as the brief's other named example, "coordinate references."
+- **A real bug found and fixed in the same pass**: the spatially-attached panels' viewport-clamp
+  used a fixed height *estimate* for positioning math, independent of the panel's actual CSS
+  `max-h-[60%]` constraint — for a node with a long summary, the estimate undershot the real
+  rendered height, so the panel's `top` wasn't pushed up enough and it overran the viewport
+  bottom, colliding with the corner badge. Found by looking at a screenshot with real (long)
+  content, not synthetic short test strings. Fixed by tying the clamp to the same percentage the
+  panel's own CSS uses (`clampToViewport`'s `maxHeightFraction` option) instead of a second,
+  independently-guessed number that could drift out of sync with it.
 
 ### Procedural Illustration System (Phase 5) — not built yet
 Reusable generative illustration library (orbital trajectories, gravity fields, vector fields,

@@ -34,6 +34,10 @@ function useAtlasTelemetryPolling(atlasState: AtlasState, transitionState: Trans
   // "this far left, this much longer" rather than a bare phase label with nothing to watch.
   const [distanceRemaining, setDistanceRemaining] = useState(0);
   const [timeRemaining, setTimeRemaining] = useState(0);
+  // AtlasScene projects the selected body's (or, mid-return-to-observation, the origin's) live
+  // screen position every frame — see AtlasState.screenPosition — so the detail panel can attach
+  // itself to the actual destination instead of a fixed HUD corner (Phase 4 refinement brief).
+  const [screenPosition, setScreenPosition] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -43,11 +47,12 @@ function useAtlasTelemetryPolling(atlasState: AtlasState, transitionState: Trans
       setPhase(transitionState.phase);
       setDistanceRemaining(transitionState.position.distanceTo(transitionState.targetPosition));
       setTimeRemaining(Math.max(transitionState.duration - transitionState.elapsed, 0));
+      setScreenPosition(atlasState.screenPosition ? { ...atlasState.screenPosition } : null);
     }, POLL_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [atlasState, transitionState]);
 
-  return { restState, selectedBodyId, hoveredBodyId, phase, distanceRemaining, timeRemaining };
+  return { restState, selectedBodyId, hoveredBodyId, phase, distanceRemaining, timeRemaining, screenPosition };
 }
 
 /**
@@ -140,7 +145,7 @@ interface AtlasTelemetryProps {
  *  never its ancestor, so neither a ~12Hz poll tick nor a lifecycle event has anywhere to cascade
  *  into the Canvas tree. */
 function AtlasTelemetry({ atlasState, transitionState }: AtlasTelemetryProps) {
-  const { restState, selectedBodyId, hoveredBodyId, phase, distanceRemaining, timeRemaining } =
+  const { restState, selectedBodyId, hoveredBodyId, phase, distanceRemaining, timeRemaining, screenPosition } =
     useAtlasTelemetryPolling(atlasState, transitionState);
   const showExploreLink = useExploreLinkVisibility(atlasState, transitionState);
 
@@ -163,6 +168,7 @@ function AtlasTelemetry({ atlasState, transitionState }: AtlasTelemetryProps) {
       inTransit={inTransit}
       distanceRemaining={distanceRemaining}
       timeRemaining={timeRemaining}
+      screenPosition={screenPosition}
     />
   );
 }
