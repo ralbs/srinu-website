@@ -24,6 +24,14 @@ function useTelemetryPolling(state: TransitionState, dockedIdRef: React.RefObjec
   const [velocity, setVelocity] = useState(0);
   const [peakVelocity, setPeakVelocity] = useState(0);
   const [dockedId, setDockedId] = useState<string | null>(null);
+  // Requested destination, visible for the whole transit (not just once docked) — a coast phase
+  // with nothing to show but a spinning phase label leaves a visitor waiting on an animation
+  // rather than informed by one. `distanceRemaining`/`timeRemaining` are computed straight from
+  // the engine's own public state (position/targetPosition/duration/elapsed), not a separate
+  // engine API — any consumer can derive the same telemetry this way.
+  const [destinationId, setDestinationId] = useState<string | null>(null);
+  const [distanceRemaining, setDistanceRemaining] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState(0);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -31,11 +39,14 @@ function useTelemetryPolling(state: TransitionState, dockedIdRef: React.RefObjec
       setVelocity(state.velocity);
       setPeakVelocity(state.peakVelocity);
       setDockedId(state.phase === "docked" ? dockedIdRef.current : null);
+      setDestinationId(state.phase === "observation" ? null : dockedIdRef.current);
+      setDistanceRemaining(state.position.distanceTo(state.targetPosition));
+      setTimeRemaining(Math.max(state.duration - state.elapsed, 0));
     }, POLL_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [state, dockedIdRef]);
 
-  return { phase, velocity, peakVelocity, dockedId };
+  return { phase, velocity, peakVelocity, dockedId, destinationId, distanceRemaining, timeRemaining };
 }
 
 interface CanvasHostProps {
@@ -100,10 +111,19 @@ interface TelemetryDisplayProps {
 /** Owns the polling subscription itself — a sibling of CanvasHost, never its ancestor, so a
  *  ~12Hz telemetry update here has nothing to cascade into the Canvas tree. */
 function TelemetryDisplay({ state, dockedIdRef, onSelectWaypoint }: TelemetryDisplayProps) {
-  const { phase, velocity, peakVelocity, dockedId } = useTelemetryPolling(state, dockedIdRef);
+  const { phase, velocity, peakVelocity, dockedId, destinationId, distanceRemaining, timeRemaining } =
+    useTelemetryPolling(state, dockedIdRef);
   return (
     <>
-      <TransitionEngineHUD phase={phase} velocity={velocity} peakVelocity={peakVelocity} dockedId={dockedId} />
+      <TransitionEngineHUD
+        phase={phase}
+        velocity={velocity}
+        peakVelocity={peakVelocity}
+        dockedId={dockedId}
+        destinationId={destinationId}
+        distanceRemaining={distanceRemaining}
+        timeRemaining={timeRemaining}
+      />
       <TransitionEngineIndex dockedId={dockedId} onSelectWaypoint={onSelectWaypoint} />
     </>
   );

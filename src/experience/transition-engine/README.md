@@ -1,9 +1,10 @@
 # Transition Engine — Experience Layer Phase 3
 
-**Prototyped, not integrated.** Standalone preview at `/transition-engine-prototype` (not linked
-from any nav). Not yet consumed by the Opening, Atlas, or Knowledge Graph — per the brief,
-this is demonstrated independently first: "Prototype the Transition Engine independently...
-Present a design review before integrating it into the website."
+**Adopted, not yet everywhere.** Standalone preview at `/transition-engine-prototype` (not linked
+from any nav) remains the demo of the engine on its own. The Orbital Atlas
+(`src/experience/orbital-atlas/`) is the first real consumer — every rest-tier maneuver there is
+a genuine `requestTransition` call, per the brief: "Adopt the engine into the Atlas first. Treat
+the Atlas as the proving ground." Not yet consumed by the Opening or Knowledge Graph.
 
 ## What this is, precisely
 
@@ -40,6 +41,42 @@ distance at `t = duration` — not approximately, to six decimal places.
   same interpolation as the rest of the transit, not a separate rotation-settle mechanism bolted
   onto the end.
 - **Docked**: velocity is exactly zero, motion fully settled, holds until the next request.
+
+## Adaptive duration — sub-linear, capped, not a fixed cruise speed
+
+The engine's original shape (fixed `MAX_ACCELERATION`, fixed `MAX_VELOCITY`) let duration fall out
+as a byproduct: fine for this prototype's own waypoints (up to ~9.9 units), but once the Atlas
+adopted the engine, its longest real jump (~14–18 units, observation's far framing to a distant
+body) took 5–5.5 seconds — the cruise segment grows *linearly* with distance once a transfer is
+long enough to reach it, unbounded. Per the refinement brief: "favor a sub-linear scaling model...
+rather than linear distance scaling," and "cap the maximum duration to avoid unnecessary waiting."
+
+`computeAdaptiveProfile` inverts the derivation: duration is now the primary quantity, targeted
+directly as `clamp(DURATION_SCALE · √distance, MIN_DURATION, MAX_DURATION)`, and the cruise
+velocity needed to hit that target exactly is solved for (`v² - (a·T)·v + a·D = 0`, closed-form)
+rather than assumed fixed. Three cases, continuous at every boundary (verified by direct
+computation, not assumed continuous):
+
+1. **Short/medium distances** — the sub-linear target is shorter than what's physically possible
+   without exceeding the standard acceleration ceiling. The natural, faster triangular duration
+   wins instead — this is exactly the engine's original Phase 3 behavior in this range, unchanged:
+   "do not globally shorten transition durations" holds because nothing here changed.
+2. **Longer distances** — the target is reachable at the standard ceiling with real cruise time to
+   spare: a genuine accelerate/cruise/decelerate trapezoid, sub-linearly longer for a longer
+   distance, preserving "the feeling of travelling through a larger system" via an actual coast
+   phase rather than a rushed blip.
+3. **Extreme distances** — even a zero-cruise burn/decel at the standard ceiling would exceed
+   `MAX_DURATION`. This one transfer alone gets exactly the acceleration needed to land a
+   triangular profile at the cap — a hard guarantee, not a best effort, and the only case where
+   `MAX_ACCELERATION` is ever exceeded, only by however much that specific distance requires.
+
+`DURATION_SCALE` is calibrated so the demo's own farthest waypoint (Gamma, ~9.9 units) lands
+within ~1% of its original, already-reviewed ~4.4s duration — verified directly: 4.405s computed
+vs. 4.42s originally measured. The Atlas's ~18-unit worst case (Collaborate, from far observation)
+now caps at `MAX_DURATION` (4.6s) instead of running past 5.5s. Verified across five distances
+(0.1, 1.5, 9.9, 14, 40 world units) plus the zero-distance case: exact arrival (`<1e-16` error) at
+every distance, no velocity discontinuities, and all six lifecycle events fire in the correct
+order for both the triangular and real-cruise cases.
 
 ## Camera discipline
 
@@ -94,6 +131,27 @@ capture, docked`, with `coast` correctly absent. Reduced motion fires only `tran
 docked` — every intermediate phase is skipped along with the motion itself, honestly, since a
 reduced-motion visitor never experiences them. A zero-distance request (destination equals
 current position) fires `transitionStart, docked` synchronously, without a frame of transit.
+
+## Informative coast — telemetry, not idling
+
+A longer transfer can now run a couple of real seconds of coast (see adaptive duration above) —
+long enough that a bare phase label leaves a visitor simply waiting on an animation. Per the
+brief: "use the available time to communicate context rather than leaving the visitor idle...
+the transition should feel informative rather than merely animated." Both `TransitionEngineHUD`
+(the standalone demo) and Atlas's `AtlasHUD` now show, for the whole active maneuver (not gated
+to coast specifically — velocity is just most worth watching where it's constant):
+
+- **Destination preview** — which waypoint/body was requested, shown from the moment
+  `requestTransition` is called, not just once `docked` fires.
+- **Range** — `state.position.distanceTo(state.targetPosition)`, live distance remaining.
+- **ETA** — `state.duration - state.elapsed`, live time remaining.
+
+None of this needed new engine API: `position`, `targetPosition`, `duration`, and `elapsed` were
+already public fields on `TransitionState`, polled the same ~12Hz way the phase/velocity readout
+already was. Verified end to end (Playwright driving the real running pages): Range/ETA count
+down monotonically to zero, the destination label persists throughout, and both disappear
+correctly once settled — confirmed in both the standalone demo (Gamma) and Atlas (an
+observation → approach transfer).
 
 ## Performance — a real React/R3F limitation found and fixed, not just tuning
 

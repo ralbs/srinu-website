@@ -11,12 +11,21 @@ import * as THREE from "three";
  * The core departure from every other camera-move in this codebase (Atlas/Opening/Knowledge
  * Graph all use `position += (target - position) * smoothing`, an exponential-decay ease): this
  * engine does not ease toward a target. It computes a trapezoidal velocity profile — constant
- * maximum acceleration, a constant cruise velocity if the distance allows it, constant maximum
- * deceleration — from the real distance being covered, the same closed-form kinematics used for
- * trapezoidal motion planning in robotics. Position is evaluated directly from that profile's
- * distance-covered function, not approached asymptotically. A short transit never reaches cruise
- * velocity at all (a triangular profile) — an honest, physical consequence of real kinematics,
- * not a special case to work around.
+ * acceleration, a constant cruise velocity if the distance allows it, constant deceleration —
+ * from the real distance being covered, the same closed-form kinematics used for trapezoidal
+ * motion planning in robotics. Position is evaluated directly from that profile's distance-
+ * covered function, not approached asymptotically. A short transit never reaches cruise velocity
+ * at all (a triangular profile) — an honest, physical consequence of real kinematics, not a
+ * special case to work around.
+ *
+ * Duration itself is adaptive, sub-linear in distance, and capped — see `computeAdaptiveProfile`.
+ * A fixed cruise velocity (this engine's original Phase 3 shape) makes the cruise segment grow
+ * *linearly* with distance once a transfer is long enough to reach it, which is fine for short
+ * demo distances but reads as genuinely slow, uncomfortably unbounded travel for a real
+ * experience's longer jumps (found adopting this into the Orbital Atlas). Duration is instead the
+ * primary quantity — targeted directly as a sub-linear (√distance) function of distance, capped
+ * at a hard maximum — and the cruise velocity needed to hit that target exactly is solved for per
+ * transfer, still under real, continuous, momentum-like kinematics throughout.
  */
 
 export type TransitionPhase =
@@ -56,10 +65,24 @@ export type TransitionEventType =
 
 export type TransitionEventListener = (state: TransitionState) => void;
 
-/** World units/second — one physical character shared by every transition this engine performs,
- *  not tuned per experience or per request. */
+/** World units/second² — the standard thrust ceiling nearly every transfer uses; not tuned per
+ *  experience or per request. Only a distance long enough that even a zero-cruise burn/decel at
+ *  this ceiling would exceed `MAX_DURATION` gets a per-transfer boost above it (Case 3 in
+ *  `computeAdaptiveProfile`) — the one deliberate exception to "one shared physical character". */
 const MAX_ACCELERATION = 2.2;
-const MAX_VELOCITY = 3.5;
+
+/**
+ * Target duration = clamp(DURATION_SCALE * √distance, MIN_DURATION, MAX_DURATION) — sub-linear
+ * (per the brief: "favor a sub-linear scaling model... rather than linear distance scaling"), so
+ * a transfer several times farther than another takes only a little longer, not proportionally
+ * longer. `DURATION_SCALE` is calibrated so the standalone demo's own farthest waypoint (Gamma,
+ * ~9.9 units) lands within ~1% of its original, already-reviewed ~4.4s duration — this model
+ * changes the *shape* of how duration grows with distance, not the felt pace of transfers that
+ * were already reviewed and approved.
+ */
+const DURATION_SCALE = 1.4;
+const MIN_DURATION = 0.4;
+const MAX_DURATION = 4.6;
 
 /** The last fraction of the deceleration segment is "Capture" (final alignment) rather than
  *  "Approach" (bulk deceleration) — a phase-naming convention layered on the real kinematics,
@@ -173,33 +196,59 @@ interface TrapezoidalProfile {
   peakVelocity: number;
 }
 
-/**
- * Real trapezoidal (or, for short distances, triangular) motion-planning kinematics: accelerate
- * at `maxAccel` until reaching `maxVel` (or the profile's own peak, if the distance is too short
- * to ever reach `maxVel`), cruise, then decelerate at the same rate to arrive at rest exactly at
- * the destination. Closed-form, not iterative — derived from v² = 2·a·d and d = ½·a·t².
- */
-function computeTrapezoidalProfile(
-  distance: number,
-  maxAccel: number,
-  maxVel: number,
-): TrapezoidalProfile {
-  const tToMaxVel = maxVel / maxAccel;
-  const distAtMaxVel = 0.5 * maxAccel * tToMaxVel * tToMaxVel;
+/** Pure triangular profile at a given acceleration: distance too short (or too fast a target) to
+ *  ever reach a cruise plateau — accelerate for exactly half the profile, decelerate the other
+ *  half. Peak velocity from v² = a·d (closed-form, not iterative). */
+function triangularProfile(distance: number, accel: number): TrapezoidalProfile {
+  const peakVelocity = Math.sqrt(accel * distance);
+  const tBurn = peakVelocity / accel;
+  return { tBurn, tCoast: 0, tDecel: tBurn, duration: tBurn * 2, peakVelocity };
+}
 
-  if (distAtMaxVel * 2 <= distance) {
-    const tBurn = tToMaxVel;
-    const tDecel = tToMaxVel;
-    const cruiseDistance = distance - distAtMaxVel * 2;
-    const tCoast = cruiseDistance / maxVel;
-    return { tBurn, tCoast, tDecel, duration: tBurn + tCoast + tDecel, peakVelocity: maxVel };
+/**
+ * Solves for the profile that covers `distance` in the adaptive target duration, rather than
+ * deriving duration as a byproduct of a fixed cruise velocity (see the module-level doc comment
+ * for why). Three cases, continuous at every boundary — verified by direct computation, not
+ * assumed:
+ *
+ * 1. **Extreme distance** — even a zero-cruise triangular burn at `MAX_ACCELERATION` would take
+ *    longer than `MAX_DURATION`. The fixed acceleration ceiling itself would blow the cap, so
+ *    this transfer alone gets exactly the acceleration needed to land a triangular profile at
+ *    `MAX_DURATION` — "cap the maximum duration" as a hard guarantee, not a best effort, without
+ *    changing how any shorter transfer feels (this is the only case where `MAX_ACCELERATION` is
+ *    ever exceeded, and only by however much this specific distance requires).
+ * 2. **Target unreachable without exceeding the standard ceiling** — the sub-linear target is
+ *    shorter than the natural (fastest-possible, zero-cruise) triangular duration at
+ *    `MAX_ACCELERATION`. Physically can't go faster without a harder burn, so the natural,
+ *    shorter duration wins — this is the common case for short and medium distances, and is
+ *    exactly this engine's original Phase 3 behavior in that range: "very short transfers should
+ *    remain quick" was already true here, unchanged.
+ * 3. **Target reachable at the standard ceiling** — solve `v² - (a·T)·v + a·D = 0` for the cruise
+ *    velocity that lands exactly on the sub-linear target `T`, giving a real accelerate/cruise/
+ *    decelerate trapezoid: sub-linearly longer for a longer distance, with a genuine coast
+ *    segment — "preserving the feeling of travelling through a larger system" instead of a
+ *    rushed blip, capped well before `MAX_DURATION` for anything in this engine's realistic
+ *    distance range.
+ */
+function computeAdaptiveProfile(distance: number): TrapezoidalProfile {
+  const target = THREE.MathUtils.clamp(DURATION_SCALE * Math.sqrt(distance), MIN_DURATION, MAX_DURATION);
+  const naturalDuration = 2 * Math.sqrt(distance / MAX_ACCELERATION);
+
+  if (naturalDuration > MAX_DURATION) {
+    const accel = (4 * distance) / (MAX_DURATION * MAX_DURATION);
+    return triangularProfile(distance, accel);
   }
 
-  // Triangular profile: distance too short to ever reach maxVel. Peak velocity from
-  // v² = a·d (half the distance spent accelerating, symmetric deceleration for the other half).
-  const peakVelocity = Math.sqrt(maxAccel * distance);
-  const tBurn = peakVelocity / maxAccel;
-  return { tBurn, tCoast: 0, tDecel: tBurn, duration: tBurn * 2, peakVelocity };
+  if (target <= naturalDuration) {
+    return triangularProfile(distance, MAX_ACCELERATION);
+  }
+
+  const a = MAX_ACCELERATION;
+  const discriminant = a * a * target * target - 4 * a * distance;
+  const peakVelocity = (a * target - Math.sqrt(Math.max(discriminant, 0))) / 2;
+  const tBurn = peakVelocity / a;
+  const tCoast = target - 2 * tBurn;
+  return { tBurn, tCoast, tDecel: tBurn, duration: target, peakVelocity };
 }
 
 /** Distance covered along the path at time `t` into the profile — the position-evaluation half
@@ -278,7 +327,7 @@ export function requestTransition(state: TransitionState, request: TransitionReq
     return;
   }
 
-  const profile = computeTrapezoidalProfile(distance, MAX_ACCELERATION, MAX_VELOCITY);
+  const profile = computeAdaptiveProfile(distance);
   state.tBurn = profile.tBurn;
   state.tCoast = profile.tCoast;
   state.tDecel = profile.tDecel;

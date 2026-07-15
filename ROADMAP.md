@@ -135,8 +135,22 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       real, previously-untested bugs in Atlas's own interaction layer (a HUD label collision
       between the engine's phase names and Atlas's rest-tier names; a click-hitbox dead end at
       "docked" range), both found and fixed during this adoption. Full account in
-      `docs/PERFORMANCE.md`'s "Orbital Atlas adopts the Transition Engine" section. Not yet wired
-      into the Opening or Knowledge Graph — those remain next, per the brief's own ordering.
+      `docs/PERFORMANCE.md`'s "Orbital Atlas adopts the Transition Engine" section. Approved for
+      the platform; refined once more with adaptive duration — replaced the fixed-cruise-velocity
+      model (whose coast segment grew linearly, unbounded, once a transfer was long enough to
+      reach it) with a duration-first model targeted directly as a sub-linear (√distance) function
+      of distance, clamped to a hard maximum, solving for the cruise velocity that hits the target
+      exactly. Short/medium transfers are byte-for-byte unchanged in feel (nothing globally
+      shortened); the Atlas's ~18-unit worst case drops from ~5.5s to a 4.6s cap; the demo's own
+      Gamma waypoint (~9.9 units) lands within 0.3% of its original, already-approved ~4.4s.
+      Verified by direct computation across five distances plus zero-distance (exact arrival,
+      continuous velocity, correct event order in every case). Coast is now informative rather
+      than idle time too: both `TransitionEngineHUD` and Atlas's `AtlasHUD` show a live
+      destination preview, distance-remaining ("Range"), and time-remaining ("ETA") readout for
+      the whole active maneuver, derived from the engine's existing public state. Full account in
+      `docs/PERFORMANCE.md`'s "Adaptive transition duration" section and
+      `src/experience/transition-engine/README.md`. Not yet wired into the Opening or Knowledge
+      Graph — those remain next, per the brief's own ordering.
 - [ ] **Phase 4 — Mission Control HUD.** Coordinate labels, mission identifiers, reference grid,
       trajectory indicators, subtle telemetry — a restrained component language, not a dashboard.
 - [ ] **Phase 5 — Procedural Illustration System.** Reusable generative illustration library

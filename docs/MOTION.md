@@ -287,24 +287,38 @@ added once real material exists, per the no-fabrication rule.
   `?cluster=<sectionId>` here, which seeds the graph's emphasis with exactly the nodes sharing
   that cluster — one field driving both experiences, no manual visual mapping between them.
 
-### Transition Engine / Docking Transition (Phase 3) — prototyped, not integrated
+### Transition Engine / Docking Transition (Phase 3) — adopted by the Orbital Atlas
 Standalone preview at `/transition-engine-prototype`
 (`src/experience/shared/transitionEngine.ts` + `src/experience/transition-engine/`). Not a page
 transition, not a canned camera animation — a shared, reusable engine every experience is meant
-to *request* a transition from, not implement its own version of.
+to *request* a transition from, not implement its own version of. Full detail (including the
+adaptive-duration math and the informative-coast telemetry) in
+`src/experience/transition-engine/README.md`; summarized here:
 
 - **Six real phases**: `observation → transfer-burn → coast → approach → capture → docked`.
-  Position is evaluated from a real trapezoidal velocity profile (constant max acceleration,
-  cruise if the distance allows it, constant max deceleration) — closed-form kinematics
-  (`v² = 2·a·d`, `d = ½·a·t²`), not an eased eponential-decay lerp like every other camera-move
+  Position is evaluated from a real trapezoidal velocity profile — closed-form kinematics
+  (`v² = 2·a·d`, `d = ½·a·t²`), not an eased exponential-decay lerp like every other camera-move
   in this codebase (Atlas/Opening/Knowledge Graph). Verified monotonic and exact by direct
   computation before any rendering code was written.
+- **Duration is adaptive, sub-linear, and capped**, not a byproduct of a fixed cruise velocity.
+  Targeted directly as `clamp(DURATION_SCALE·√distance, MIN_DURATION, MAX_DURATION)`, with the
+  cruise velocity needed to hit that target solved for per transfer — short distances stay exactly
+  as quick as the engine's original Phase 3 shape (nothing globally shortened), longer distances
+  still get a genuine coast phase ("travelling through a larger system"), and the very longest are
+  hard-capped rather than left to grow linearly and unbounded. Added once the Atlas's real
+  distances (up to ~18 units) exposed the old fixed-cruise model's unbounded long tail (~5.5s).
 - **Short transfers never reach cruise velocity** (a triangular profile) — an honest consequence
   of real distance, not a special case. Coast genuinely has zero acceleration, not an easing curve
   that reads as "smooth."
 - **Position and look-at interpolate in lockstep**, along the same physically-derived fraction —
   no independent rotation logic, no banking, no arc. "Capture" (camera aligns with destination)
   falls out of the same interpolation reaching its endpoint, not a separate rotation-settle step.
+- **Coast is informative, not idle time.** A live destination preview, distance-remaining
+  ("Range"), and time-remaining ("ETA") readout — derived from the engine's own public state, no
+  new API — replace what used to be a bare phase label during a transfer that can now run a
+  couple of real seconds. Shown in both `TransitionEngineHUD` and Atlas's `AtlasHUD`.
+- **Six lifecycle events** (`transitionStart`/`burnComplete`/`coast`/`approach`/`capture`/`docked`
+  via `onTransitionEvent`) so consumers subscribe instead of polling and diffing phase themselves.
 - **Reduced motion**: a requested transition resolves on the first step instead of simulating —
   arrives at the destination, without the physical motion in between.
 - **Keyboard accessibility is real**, same precedent as the Knowledge Graph: a genuine tabbable
@@ -313,11 +327,10 @@ to *request* a transition from, not implement its own version of.
   own profiling** — not guessed, confirmed with a custom memo comparator. Full account in
   `docs/PERFORMANCE.md`; the practical takeaway for any future experience built on this engine:
   keep whatever holds frequently-updating telemetry/UI state as a *sibling* of the Canvas, never
-  its ancestor.
+  its ancestor — the same split the Atlas adoption reused successfully.
 
-Not yet wired into the Opening, Atlas, or Knowledge Graph — per the brief, this is demonstrated
-independently first, reviewed, and only then adopted by the systems that currently carry their
-own bespoke camera-easing code.
+Adopted by the Orbital Atlas (see above) as the proving ground; not yet wired into the Opening or
+Knowledge Graph, which still carry their own bespoke camera-easing code.
 
 ### Mission Control HUD (Phase 4) — not built yet
 Coordinate labels, mission identifiers, reference grid, trajectory indicators, subtle telemetry

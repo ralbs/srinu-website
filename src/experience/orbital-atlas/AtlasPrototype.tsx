@@ -28,6 +28,12 @@ function useAtlasTelemetryPolling(atlasState: AtlasState, transitionState: Trans
   const [selectedBodyId, setSelectedBodyId] = useState<string | null>(atlasState.selectedBodyId);
   const [hoveredBodyId, setHoveredBodyId] = useState<string | null>(atlasState.hoveredBodyId);
   const [phase, setPhase] = useState<TransitionPhase>(transitionState.phase);
+  // Derived straight from the engine's own public state (position/targetPosition/duration/
+  // elapsed) — same pattern as the standalone Transition Engine prototype's own telemetry.
+  // A longer coast phase (adaptive duration can now give one real cruise seconds) should read as
+  // "this far left, this much longer" rather than a bare phase label with nothing to watch.
+  const [distanceRemaining, setDistanceRemaining] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState(0);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -35,11 +41,13 @@ function useAtlasTelemetryPolling(atlasState: AtlasState, transitionState: Trans
       setSelectedBodyId(atlasState.selectedBodyId);
       setHoveredBodyId(atlasState.hoveredBodyId);
       setPhase(transitionState.phase);
+      setDistanceRemaining(transitionState.position.distanceTo(transitionState.targetPosition));
+      setTimeRemaining(Math.max(transitionState.duration - transitionState.elapsed, 0));
     }, POLL_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [atlasState, transitionState]);
 
-  return { restState, selectedBodyId, hoveredBodyId, phase };
+  return { restState, selectedBodyId, hoveredBodyId, phase, distanceRemaining, timeRemaining };
 }
 
 /**
@@ -132,7 +140,8 @@ interface AtlasTelemetryProps {
  *  never its ancestor, so neither a ~12Hz poll tick nor a lifecycle event has anywhere to cascade
  *  into the Canvas tree. */
 function AtlasTelemetry({ atlasState, transitionState }: AtlasTelemetryProps) {
-  const { restState, selectedBodyId, hoveredBodyId, phase } = useAtlasTelemetryPolling(atlasState, transitionState);
+  const { restState, selectedBodyId, hoveredBodyId, phase, distanceRemaining, timeRemaining } =
+    useAtlasTelemetryPolling(atlasState, transitionState);
   const showExploreLink = useExploreLinkVisibility(atlasState, transitionState);
 
   // Three of the engine's six phase names ("Approach", "Capture", "Docked") are, deliberately,
@@ -150,6 +159,9 @@ function AtlasTelemetry({ atlasState, transitionState }: AtlasTelemetryProps) {
       selectedBodyId={selectedBodyId}
       hoveredBodyId={hoveredBodyId}
       showExploreLink={showExploreLink}
+      inTransit={inTransit}
+      distanceRemaining={distanceRemaining}
+      timeRemaining={timeRemaining}
     />
   );
 }

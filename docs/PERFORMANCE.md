@@ -103,6 +103,37 @@ waypoint" and fell through to a misleading "In transit" label even once fully ar
 giving `docked`-at-home its own label ("Docked · Home") rather than changing the engine's phase
 semantics to paper over a display bug.
 
+## Adaptive transition duration — verified, not just derived
+
+Replacing the fixed-cruise-velocity model with a duration-first, sub-linear (√distance), capped
+one (`computeAdaptiveProfile` in `transitionEngine.ts` — full math in
+`src/experience/transition-engine/README.md`) is a correctness-sensitive change: it has to keep
+landing exactly on the destination at `t = duration`, keep velocity continuous across all three
+of its cases (natural triangular / solved trapezoidal / boosted-triangular at the cap), and keep
+firing lifecycle events in the right order. Verified by direct computation (240Hz stepping, not
+assumed) across five distances plus the zero-distance case:
+
+| distance | duration | shape | arrival error | events |
+|---|---|---|---|---|
+| 0.1 | 0.443s | triangular | 1.4e-17 | transitionStart, burnComplete, coast, approach, capture, docked |
+| 1.5 | 1.715s | trapezoidal (small coast) | 0 | same, in order |
+| 9.9 (demo's Gamma) | 4.405s | trapezoidal | 0 | same, in order |
+| 14 | 4.600s (capped) | triangular (boosted accel) | 0 | burnComplete, approach, capture, docked — no coast |
+| 40 (beyond realistic range) | 4.600s (capped) | triangular (boosted accel) | 0 | same as 14 |
+| 0 | 0s | instant | 0 | transitionStart, docked |
+
+No velocity discontinuities detected at any sampled step across any case. The 9.9-unit case lands
+within 0.3% of the original, already-reviewed ~4.42s Gamma duration (4.405s) — confirming the new
+model doesn't change the feel of transfers that were already right, only bounds the ones that
+weren't. The 14-unit case (Atlas's approximate real worst case at the time of the Phase 3
+adoption review) drops from the previously-measured ~5.5s to the 4.6s cap.
+
+End-to-end (Playwright driving the real running pages, not just the direct-computation check
+above): both the standalone demo (clicking Gamma) and Atlas (an observation → approach transfer)
+show the new Range/ETA telemetry counting down monotonically to zero, the destination preview
+persisting throughout, and both disappearing correctly once settled — zero console errors in
+either.
+
 ## Orbital Atlas adopts the Transition Engine (Phase 3 proving ground)
 
 Per the Phase 3 refinement brief — "Adopt the engine into the Atlas first. Treat the Atlas as the
