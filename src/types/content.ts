@@ -203,4 +203,10 @@ export interface KnowledgeEdge {
    *  the Orbital Atlas's section-adjacency edges use it to derive angular placement (see
    *  atlasData.ts). This is a magnitude on top of `type`, not a replacement for it. */
   strength?: number;
+  /** One sentence on *why* this specific relationship holds — the difference between "these are
+   *  typed" and "these explain themselves." Optional and additive on purpose: this field, and any
+   *  future one (citation, dateISO, confidence, ...), can be introduced the same way — a new
+   *  optional property — without touching `source`/`target`/`type` or any code that already
+   *  consumes this interface. Keep new fields here optional; don't widen the required surface. */
+  rationale?: string;
 }

@@ -1,39 +1,6 @@
-import type { RelationshipType } from "@/types/content";
-
 /**
- * Deliberately dimmer/duller than every cluster color, so the neutral→cluster-color transition
- * (see docs/MOTION.md's "earned labels" progression) is visible regardless of which cluster a
- * node belongs to — a node never "transitions" into a color identical to where it started.
+ * Re-exported from the shared graph visual style — cluster color and relationship opacity are
+ * shared between the Opening and the Knowledge Graph (Phase 2), not Opening-specific, but this
+ * import path stays so existing Opening files don't need to change.
  */
-export const NEUTRAL_NODE_COLOR = "#9096a3";
-
-const CLUSTER_COLORS: Record<string, string> = {
-  foundations: "#b7bec9",
-  computational: "#d9a06a",
-  applied: "#8fb4cc",
-};
-
-export function clusterColor(cluster: string): string {
-  return CLUSTER_COLORS[cluster] ?? NEUTRAL_NODE_COLOR;
-}
-
-/**
- * How prominently a connection line reads, driven by what kind of relationship it actually is —
- * not a generic same-cluster/cross-cluster flag. Structural/lineage relationships (a node built
- * directly on another) read strongest; associative ties read softer; explicit tension
- * (questions/contrasts-with) reads faintest, present but deliberately not load-bearing.
- */
-const RELATIONSHIP_OPACITY: Record<RelationshipType, number> = {
-  "depends-on": 0.5,
-  "derived-from": 0.5,
-  extends: 0.5,
-  "evolved-into": 0.5,
-  "inspired-by": 0.4,
-  supports: 0.4,
-  questions: 0.3,
-  "contrasts-with": 0.3,
-};
-
-export function relationshipOpacity(type: RelationshipType): number {
-  return RELATIONSHIP_OPACITY[type];
-}
+export { NEUTRAL_NODE_COLOR, clusterColor, relationshipOpacity } from "@/experience/shared/graphVisualStyle";

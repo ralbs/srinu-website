@@ -201,13 +201,32 @@ knowledge graph, and a real, measured fix for a mobile performance blocker.
 - **Keyboard accessibility**: still not yet extended to the Atlas's 6 bodies. The architecture
   planned for the Signature Opening (above) remains the intended pattern to reuse here.
 
-### Knowledge Graph (Phase 2 / Orbit Four) — not built yet
-Books, papers, fields, projects, principles, people — one connected graph. Hover, focus, zoom,
-search, animated relationships, cluster expansion.
-- Idle state: gentle near-static drift (force-simulation resting state), not a spinning toy.
-- Focus/hover on a node: connected edges pulse once, `duration.fast`, `easing.insertion`.
-- Reduced motion: nodes render at fixed positions, no idle drift; focus/hover still pulses edges
-  once (state changes stay visible, only continuous/ambient motion is cut).
+### Knowledge Graph (Phase 2 / Orbit Four) — prototyped, not integrated
+Standalone preview at `/knowledge-graph-prototype` (`src/experience/knowledge-graph/`). Currently
+the 9 domain nodes and their 13 typed relationships — books/papers/projects/people/principles get
+added once real material exists, per the no-fabrication rule.
+
+- **Layout is derived, not force-directed.** Radius comes from `computeReasoningDepth` — steps of
+  "built upon" reasoning from a foundational idea (nothing prior to it in this graph);
+  foundational ideas sit at the center, what was built from them radiates outward. Angle comes
+  from the same deterministic relaxation the Orbital Atlas uses for section adjacency
+  (`src/experience/shared/graphRelaxation.ts`), extracted to shared code so both systems derive
+  placement from real graph structure through one algorithm.
+- **Idle state**: near-static — nodes hold their depth/angle position, only a small per-node
+  breathing scale (skipped under reduced motion or the "low" quality tier) for liveliness without
+  motion that would fight clicking. No continuous revolution — this is a map to study, not a
+  system to travel through, a deliberate difference from the Atlas/Opening's orbital motion.
+- **Hover**: highlights direct neighbors, dims the rest; HUD shows summary/significance.
+- **Focus** (click/Enter): highlights the full multi-hop reasoning chain (ancestors +
+  descendants, not just direct neighbors); camera eases into a subtle bias toward the node, not
+  an "arrival" — a hub node's chain can span the whole graph, so the highlighted chain (not tight
+  framing) does the work of showing what's connected.
+- **Search**: real text input, filters/highlights matching nodes.
+- **Keyboard accessibility is real, not deferred** (unlike the Opening's Phase 0 plan-only
+  scaffold) — a genuine tabbable button per node (`GraphIndex`), verified via an actual Tab-order
+  test: hover-sync and focus-activation both work identically to mouse interaction.
+- **Reduced motion**: breathing and camera drift disabled; hover/focus dimming and camera framing
+  changes still apply instantly (state changes stay visible, only continuous motion is cut).
 
 ### Docking Transition (Phase 3) — not built yet
 Entering a Research/Atlas destination: orbital transfer, slow docking, natural expansion.

@@ -1,6 +1,7 @@
 import { mulberry32, seedFromString } from "@/components/art/prng";
 import { sectionNodes } from "@/content/data/section-nodes";
 import { sectionEdges } from "@/content/data/section-edges";
+import { relaxAngularPositions } from "@/experience/shared/graphRelaxation";
 import type { OrbitalElements } from "@/experience/shared/orbital-mechanics";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
 
@@ -18,8 +19,10 @@ import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
  *
  * What's graph-derived vs. authored, precisely:
  * - Angular phase (which direction around the ring a body sits) is DERIVED from `sectionEdges`
- *   via computeSectionPhases below — strongly adjacent sections settle at nearby phases, rather
- *   than a fixed enumeration order.
+ *   via the shared `relaxAngularPositions` (src/experience/shared/graphRelaxation.ts) — strongly
+ *   adjacent sections settle at nearby phases, rather than a fixed enumeration order. The same
+ *   function drives the Knowledge Graph's layout (Phase 2), so both derive placement from real
+ *   graph structure through one shared algorithm.
  * - Orbital radius and eccentricity come from `referenceStrength`, an honestly-labeled, directly
  *   -authored editorial input (how directly a section expresses the personal reference frame).
  *   The section-adjacency graph has no member representing Identity, so there is no graph
@@ -83,53 +86,7 @@ function inclinationFor(id: string): number {
   return MIN_INCLINATION + rand() * (MAX_INCLINATION - MIN_INCLINATION);
 }
 
-/**
- * Angular placement derived from the section-adjacency graph via a small deterministic
- * relaxation: phases start evenly spaced, then each edge pulls its two endpoints' phases toward
- * each other (shortest circular direction, weighted by strength) over a fixed number of
- * iterations. No randomness — the same graph always produces the same layout, and adding or
- * re-weighting an edge is what changes it, not a hand-set number per node.
- */
-export function computeSectionPhases(
-  nodes: KnowledgeNode[],
-  edges: KnowledgeEdge[],
-): Record<string, number> {
-  const ids = nodes.map((n) => n._id);
-  const idSet = new Set(ids);
-  const phase: Record<string, number> = {};
-  ids.forEach((id, i) => {
-    phase[id] = (i / ids.length) * Math.PI * 2;
-  });
-
-  const adjacency = edges.filter((e) => idSet.has(e.source) && idSet.has(e.target));
-  const ITERATIONS = 300;
-  const LEARNING_RATE = 0.015;
-
-  for (let iter = 0; iter < ITERATIONS; iter += 1) {
-    const delta: Record<string, number> = {};
-    ids.forEach((id) => {
-      delta[id] = 0;
-    });
-    adjacency.forEach((edge) => {
-      const strength = edge.strength ?? 0.3;
-      const diff = Math.atan2(
-        Math.sin(phase[edge.target] - phase[edge.source]),
-        Math.cos(phase[edge.target] - phase[edge.source]),
-      );
-      delta[edge.source] += diff * strength * LEARNING_RATE;
-      delta[edge.target] -= diff * strength * LEARNING_RATE;
-    });
-    ids.forEach((id) => {
-      let next = (phase[id] + delta[id]) % (Math.PI * 2);
-      if (next < 0) next += Math.PI * 2;
-      phase[id] = next;
-    });
-  }
-
-  return phase;
-}
-
-const sectionPhases = computeSectionPhases(atlasNodes, atlasEdges);
+const sectionPhases = relaxAngularPositions(atlasNodes, atlasEdges);
 
 export interface SectionBody {
   id: string;

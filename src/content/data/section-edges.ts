@@ -13,11 +13,53 @@ import type { KnowledgeEdge } from "@/types/content";
  * related sections settle at nearby orbital phases rather than a fixed enumeration order.
  */
 export const sectionEdges: KnowledgeEdge[] = [
-  { source: "thinking", target: "curiosity", type: "inspired-by", strength: 0.9 },
-  { source: "vision", target: "thinking", type: "extends", strength: 0.7 },
-  { source: "research", target: "thinking", type: "derived-from", strength: 0.65 },
-  { source: "knowledge", target: "research", type: "derived-from", strength: 0.6 },
-  { source: "collaborate", target: "vision", type: "depends-on", strength: 0.55 },
-  { source: "collaborate", target: "knowledge", type: "depends-on", strength: 0.5 },
-  { source: "research", target: "curiosity", type: "inspired-by", strength: 0.45 },
+  {
+    source: "thinking",
+    target: "curiosity",
+    type: "inspired-by",
+    strength: 0.9,
+    rationale: "Thinking's own intro: curiosity as a discipline, not a trait — the reasoning on that page exists because a question got followed past the point of necessity.",
+  },
+  {
+    source: "vision",
+    target: "thinking",
+    type: "extends",
+    strength: 0.7,
+    rationale: "Vision takes Thinking's first-principles habit and points it forward — arguing for what should get built next rather than explaining what already governs the work.",
+  },
+  {
+    source: "research",
+    target: "thinking",
+    type: "derived-from",
+    strength: 0.65,
+    rationale: "Case studies are where the reasoning in Thinking gets tested against a specific, real problem's constraints.",
+  },
+  {
+    source: "knowledge",
+    target: "research",
+    type: "derived-from",
+    strength: 0.6,
+    rationale: "The journal accumulates what research leaves behind — notes and essays that exist because a project produced them.",
+  },
+  {
+    source: "collaborate",
+    target: "vision",
+    type: "depends-on",
+    strength: 0.55,
+    rationale: "An invitation to collaborate is only worth extending once there's a stated position on where the work is going.",
+  },
+  {
+    source: "collaborate",
+    target: "knowledge",
+    type: "depends-on",
+    strength: 0.5,
+    rationale: "Collaboration draws on accumulated notes and lessons, not just a stated direction — the record makes the invitation credible.",
+  },
+  {
+    source: "research",
+    target: "curiosity",
+    type: "inspired-by",
+    strength: 0.45,
+    rationale: "Not every project route through a fully-formed thesis first — Thinking notes that most detours go nowhere, but the ones that don't are often where research actually starts.",
+  },
 ];

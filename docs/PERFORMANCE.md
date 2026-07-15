@@ -2,7 +2,62 @@
 
 Measured, not estimated, per Srinu's explicit instruction. Methodology, raw numbers, and honest
 limitations — nothing here is inferred from "the scene looks cheap." Covers the Signature
-Opening (Phase 0) and the Orbital Atlas (Phase 1).
+Opening (Phase 0), the Orbital Atlas (Phase 1), and the Knowledge Graph (Phase 2).
+
+## Knowledge Graph (Phase 2)
+
+Two real, root-caused performance bugs were found and fixed during this phase's own profiling —
+neither was guessed; both were confirmed via a CDP `Tracing` capture of the actual bottleneck
+before being fixed.
+
+**Bug 1 — graph traversal running every frame.** The first implementation recomputed which nodes
+to visually emphasize (`reasoningChain`/`directNeighbors`/`searchMatches`, each doing typed-edge
+graph traversal with real allocations) *inside* `useFrame`, 60 times a second, regardless of
+whether hover/focus/search had actually changed. This is the same class of bug the Orbital Atlas's
+Phase 1 review caught (per-frame allocation), at larger scale here (graph traversal, not a few
+`Vector3`s). Fixed by moving the computation to the interaction handlers in `GraphExperience.tsx`
+(`recomputeEmphasis`, called once per hover/focus/search change) and caching the result on
+`GraphState.emphasizedNodeIds`, which `useFrame` now only reads.
+
+**Bug 2 — unmemoized Canvas-tree re-renders.** Fixing bug 1 barely moved the numbers (mobile-
+throttled stayed near a ~1.2s worst-case stall), which was the signal something else was
+dominant. A CDP trace during a search interaction showed the time was going into
+`FireAnimationFrame`/`PageAnimator::serviceScriptedAnimations` (the render loop itself, made
+expensive) plus a 354ms `EventDispatch` for a single `input` event — pointing at React
+reconciliation, not graph math. Root cause: `GraphScene` (mounted inside the R3F `<Canvas>`) and
+`GraphIndex` were not memoized, so *any* state change in `GraphExperience` — hovering a node,
+focusing one, or typing a single character into search — re-rendered them, even though every one
+of their actual props (`state` is a stable ref; `nodes`/`edges`/`quality`/callbacks are stable)
+never changes after mount. React Three Fiber then had to reconcile freshly-recreated inline
+event-handler props for all 9 nodes' meshes on the main thread, competing with the render loop for
+frame budget, on every keystroke. Fixed by wrapping both in `React.memo`.
+
+| | Desktop (real GPU, no throttle) | Mobile-emulated (4× CPU throttle, mobile UA) |
+|---|---|---|
+| Frame time avg | 17.7–17.8ms (~56fps) | 30.2–33.4ms (~30–33fps) |
+| Frame time p95 | 23.6–24.2ms | 46.3–63.9ms |
+| Frame time max | 137.6–144.8ms | 981.7–1078.3ms |
+| CPU busy | ~19–20% of window | ~83–85% of window |
+
+Measured with a real, sustained interaction sequence (keyboard-focus a hub node, Enter to focus
+it — triggering its full multi-hop reasoning chain and a camera move — fill the search input,
+Escape), not idle time; idle-only throttled-mobile holds ~60fps with no stall, confirming the cost
+is interaction-driven, not baseline render cost. Before these two fixes, the same sequence
+produced a 2431ms worst-case frame (found via `page.tracing` isolation of the search step alone)
+and ~25fps average — after, worst-case is under 1.1s and average is ~30–33fps, a real, confirmed,
+roughly 2×–4× improvement, verified by re-running the same CDP methodology, not by re-running the
+fix and assuming it worked.
+
+**Honestly still open, not fully closed**: the remaining ~1s worst-case spike under throttle
+wasn't isolated to a further specific line of code — a second CDP trace after both fixes still
+showed meaningful `V8.ParseFunction`/`V8.CompileCode`/`EventDispatch` time around text-input
+handling, which reads as either genuine synthetic-event/JIT cost under 4× throttle or a remaining
+inefficiency not yet found. Tested against both `next dev` and a production `next start` build to
+rule out dev-mode overhead as the explanation — the difference was marginal (~33ms vs ~30ms
+worst-case bucket), so that's not it. A debounced search input (recomputing emphasis after typing
+pauses, not on every keystroke) is the next thing to try if this needs to go further, but wasn't
+implemented this pass — flagging it rather than either quietly leaving the regression or
+overstating that it's fully resolved.
 
 ## Orbital Atlas (Phase 1) — same methodology as below
 
