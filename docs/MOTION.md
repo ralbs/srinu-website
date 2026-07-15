@@ -227,6 +227,13 @@ added once real material exists, per the no-fabrication rule.
   test: hover-sync and focus-activation both work identically to mouse interaction.
 - **Reduced motion**: breathing and camera drift disabled; hover/focus dimming and camera framing
   changes still apply instantly (state changes stay visible, only continuous motion is cut).
+- **One universe with the Atlas, not two visualizations.** Every domain node's `cluster` is a
+  real Atlas section id, traceable to its own `significance` text rather than assigned
+  arbitrarily (Physics/Systems Engineering cite Thinking; Scientific Computing/AI/Environmental
+  Intelligence cite Vision; Astronomy reads as a curiosity-led detour; Embedded Systems/Product
+  Design read as Research). Docking with a section in the Atlas links to
+  `?cluster=<sectionId>` here, which seeds the graph's emphasis with exactly the nodes sharing
+  that cluster — one field driving both experiences, no manual visual mapping between them.
 
 ### Docking Transition (Phase 3) — not built yet
 Entering a Research/Atlas destination: orbital transfer, slow docking, natural expansion.

@@ -8,9 +8,30 @@ force-directed layout — every node's position is derived from the reasoning gr
 **This is the canonical consumer of the full shared knowledge graph**
 (`src/types/content.ts`, `getKnowledgeNodes()`/`getKnowledgeEdges()`). Currently scoped to the
 `"domain"` subset (9 nodes, 13 typed relationships) — the same nodes the Signature Opening uses,
-here with their full depth visible. The Atlas's `"section"` nodes aren't rendered alongside them
-yet: domain nodes don't currently declare which section they nest under (an honest, deliberate
-gap — see "Extensibility" below, not a fabricated mapping rushed in to look complete).
+here with their full depth visible.
+
+## One universe, two scales — not two mappings
+
+Every domain node's `cluster` is a real Atlas section id (`curiosity`/`thinking`/`vision`/
+`research`/`knowledge`/`collaborate` — see `content/data/section-nodes.ts`), not an arbitrary
+taxonomy label. This is the single field both systems read:
+
+- The Signature Opening and this page use it to color-group nodes (`clusterColor()`,
+  `src/experience/shared/graphVisualStyle.ts`).
+- The Atlas's docked state links here with `?cluster=<sectionId>` (see
+  `orbital-atlas/AtlasHUD.tsx`'s "Explore related ideas" link) — arriving with that query param
+  seeds this page's emphasis with exactly the nodes whose `cluster` matches, via
+  `graphState.ts`'s `clusterMatches()`. Nothing is manually mapped between the two experiences;
+  docking with Vision in the Atlas and seeing Environmental Intelligence/AI/Scientific Computing
+  light up here both trace back to the same three `cluster: "vision"` values in
+  `knowledge-nodes.ts`.
+
+Each domain's cluster assignment is traceable to its own `significance` text, not arbitrary:
+Physics and Systems Engineering cite Thinking directly; Scientific Computing, AI, and
+Environmental Intelligence cite Vision directly; Astronomy's significance frames it as a
+curiosity-led detour; Embedded Systems and Product Design read as applied, project-facing work
+(Research). `knowledge` and `collaborate` have no domain nodes yet — an honest reflection of
+where real material doesn't exist yet, not a forced assignment to fill out the mapping.
 
 ## Layout — derived from the reasoning graph, not force-directed
 
@@ -55,9 +76,9 @@ without touching the core shape. `KnowledgeEdge.rationale` (optional, one senten
 specific relationship holds) was added this way — already populated for every domain and section
 edge, grounded in Thinking/Vision content, not required by any consumer yet. The same pattern
 (new optional field, no changes to `source`/`target`/`type` or existing consumers) is how a
-future `citation`, `dateISO`, or confidence field should be added — and how domain-node→section
-nesting should eventually be resolved, once that mapping is actually considered rather than
-guessed at.
+future `citation`, `dateISO`, or confidence field should be added. Domain-node→section nesting
+(above) used the *existing* `cluster` field rather than a new one — the model already anticipated
+this; it just wasn't populated with real values until the mapping was actually considered.
 
 ## Performance — two real bugs found and fixed, one gap still open
 

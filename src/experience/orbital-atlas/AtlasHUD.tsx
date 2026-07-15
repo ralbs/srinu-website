@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ORBITAL_STATE_LABEL, type OrbitalState } from "./atlasState";
 import { sectionBodies } from "./atlasData";
 
@@ -45,6 +46,14 @@ export function AtlasHUD({ orbitalState, selectedBodyId, hoveredBodyId }: AtlasH
           <span className="mono-label text-text-muted">
             Orbital radius &middot; {selected.radiusAU.toFixed(2)} AU
           </span>
+          {orbitalState === "docked" && (
+            <Link
+              href={`/knowledge-graph-prototype?cluster=${selected.id}`}
+              className="mono-label pointer-events-auto mt-1 text-bronze-bright transition-colors duration-150 hover:text-text"
+            >
+              Explore related ideas &rarr;
+            </Link>
+          )}
         </div>
       )}
 

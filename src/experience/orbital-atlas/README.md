@@ -58,3 +58,16 @@ holding a selected body's position once approached (matching orbital velocity fo
 `href` is `null` on bodies whose destination page doesn't exist yet (Curiosity, Knowledge) —
 reaching "docked" doesn't navigate anywhere yet; that wiring is explicitly deferred until after
 review, per the brief.
+
+## One universe with the Knowledge Graph, not two visualizations
+
+Reaching "docked" now surfaces a real, working link — "Explore related ideas →"
+(`AtlasHUD.tsx`) — to `/knowledge-graph-prototype?cluster=<sectionId>`, using the docked body's
+own `id` (which *is* the section id: `curiosity`/`thinking`/`vision`/`research`/`knowledge`/
+`collaborate`). The Knowledge Graph reads that param and seeds its emphasis with every domain
+node whose `cluster` matches — the same field both systems already shared, now populated with
+real values (see `content/data/knowledge-nodes.ts`). Nothing here is a manual visual mapping: dock
+with Vision and the ideas that light up in the Knowledge Graph are exactly the domain nodes
+tagged `cluster: "vision"`, full stop. `knowledge` and `collaborate` currently have no domain
+nodes assigned — the link still works, it just lands on an ungrouped graph, an honest reflection
+of where content doesn't exist yet rather than a broken destination.

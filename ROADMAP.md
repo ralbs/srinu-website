@@ -104,9 +104,12 @@ after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer
       Opening's Phase 0 scaffold). Two real performance bugs found via CDP tracing and fixed
       (per-frame graph traversal; unmemoized Canvas-tree re-renders) — throttled-mobile improved
       from ~25fps/2.4s-stall to ~30-33fps/~1s-stall; the remaining gap is disclosed, not fully
-      closed (see `docs/PERFORMANCE.md`). Not yet resolved: domain nodes don't declare which
-      Atlas section they nest under, so Atlas and Knowledge Graph don't yet render as one
-      continuous graph at different scales — an honest, deliberate gap, not a rushed mapping.
+      closed (see `docs/PERFORMANCE.md`). Follow-up requirement complete: every domain node's
+      `cluster` is now a real Atlas section id, traceable to its own `significance` text rather
+      than assigned arbitrarily (see `knowledge-nodes.ts`) — the Atlas's docked state links to
+      `/knowledge-graph-prototype?cluster=<sectionId>` (`AtlasHUD.tsx`), and that page seeds its
+      emphasis from exactly the domain nodes sharing that cluster value. One field drives both
+      experiences; nothing is manually mapped between them.
 - [ ] **Phase 3 — Docking Transition.** Orbital-transfer camera move + slow docking on entering a
       destination, undocking on return. Prototype independently; likely shared by the Atlas, the
       Knowledge Graph, and Research entries.

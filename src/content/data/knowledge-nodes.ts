@@ -10,6 +10,16 @@ import type { KnowledgeNode } from "@/types/content";
  * Thinking/Vision copy — grounded in what those pages already state (src/content/data/thinking.ts,
  * vision.ts), not fabricated personal history. `significance` answers "why does this exist in
  * this system" as a role/function, not an invented origin story.
+ *
+ * `cluster` is a real Atlas section id (curiosity/thinking/vision/research/knowledge/collaborate
+ * — see section-nodes.ts), not an arbitrary taxonomy label. This is what makes the Atlas and the
+ * Knowledge Graph one system at two scales, per the Phase 2 review's follow-up requirement: the
+ * Knowledge Graph's cluster grouping for a domain and the Atlas's section it "belongs to" are the
+ * same field, read two ways, not two independently-maintained mappings. Each assignment below is
+ * traceable to which page's content the node's own `significance` text already cites — Physics
+ * and Systems Engineering cite Thinking directly, Scientific Computing/AI/Environmental
+ * Intelligence cite Vision directly, Astronomy's significance frames it as a curiosity-led
+ * detour, and Embedded Systems/Product Design read as applied, project-facing work (Research).
  */
 export const knowledgeNodes: KnowledgeNode[] = [
   {
@@ -17,7 +27,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "astronomy",
     label: "Astronomy",
     kind: "domain",
-    cluster: "foundations",
+    cluster: "curiosity",
     weight: 3,
     summary: "The study of celestial systems — orbits, gravity, and processes that unfold over timescales far past human intuition.",
     significance: "One of the questions that didn't need answering to finish anything, answered anyway — the kind of detour Thinking describes as where the actual work tends to come from. A reference point for reasoning about systems at a scale where you can't intervene, only observe and model.",
@@ -27,9 +37,9 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "physics",
     label: "Physics",
     kind: "domain",
-    cluster: "foundations",
+    cluster: "thinking",
     weight: 3,
-    summary: "The formal study of how matter and energy behave — the rules that everything else in the foundations cluster ultimately answers to.",
+    summary: "The formal study of how matter and energy behave — the rules the foundational domains ultimately answer to.",
     significance: "The discipline of asking what's actually true underneath a phenomenon rather than accepting the packaged version of it — first-principles thinking's home field before it becomes a general habit applied elsewhere.",
   },
   {
@@ -37,7 +47,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "mathematics",
     label: "Mathematics",
     kind: "domain",
-    cluster: "foundations",
+    cluster: "thinking",
     weight: 3,
     summary: "The formal language for precise reasoning about structure and quantity, independent of what it's eventually applied to.",
     significance: "The load-bearing layer underneath the other foundations — physics needs it to describe nature, scientific computing needs it to be honest about uncertainty, AI needs it to make anything more than a plausible guess.",
@@ -47,7 +57,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "scientific-computing",
     label: "Scientific Computing",
     kind: "domain",
-    cluster: "computational",
+    cluster: "vision",
     weight: 3,
     summary: "Computation used as a scientific instrument — reproducible, numerically careful, honest about its own uncertainty.",
     significance: "Treated as infrastructure, not a specialty, per Vision: the thing that lets you run an experiment a thousand times before committing real resources to the first one, if you give it the same rigor as the lab work it supports.",
@@ -57,7 +67,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "artificial-intelligence",
     label: "Artificial Intelligence",
     kind: "domain",
-    cluster: "computational",
+    cluster: "vision",
     weight: 4,
     summary: "Systems that make judgments from data rather than following an explicit rule for every case.",
     significance: "The domain Vision is most publicly skeptical of at scale: less interested in how large a model can get, more interested in whether it can represent the limits of what it knows — narrow and reliable over broad and impressive.",
@@ -67,7 +77,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "embedded-systems",
     label: "Embedded Systems",
     kind: "domain",
-    cluster: "computational",
+    cluster: "research",
     weight: 3,
     summary: "Software and hardware designed to run inside a specific physical device, under real constraints of power, memory, and time.",
     significance: "Where computational ideas meet the resistance of the physical world — a proving ground for whether an idea that works in a notebook still works with a battery and a deadline attached to it.",
@@ -77,7 +87,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "environmental-intelligence",
     label: "Environmental Intelligence",
     kind: "domain",
-    cluster: "applied",
+    cluster: "vision",
     weight: 4,
     summary: "Sensing and modeling infrastructure for environmental systems, built to the same standard as financial or industrial instrumentation.",
     significance: "Named directly in Vision as a specific, underexplored opportunity — treating environmental data as a decision-making instrument rather than a dashboard, for systems that are consequential and badly instrumented at once.",
@@ -87,7 +97,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "systems-engineering",
     label: "Systems Engineering",
     kind: "domain",
-    cluster: "applied",
+    cluster: "thinking",
     weight: 3,
     summary: "The discipline of making something that works reliably across the connections between its parts, not just within any one part.",
     significance: "The practice Thinking calls holding the whole shape of a problem before optimizing any piece of it — where a failure mode usually lives in a relationship nobody was watching, not in a single component.",
@@ -97,7 +107,7 @@ export const knowledgeNodes: KnowledgeNode[] = [
     slug: "product-design",
     label: "Product Design",
     kind: "domain",
-    cluster: "applied",
+    cluster: "research",
     weight: 2,
     summary: "The practice of shaping how a system is actually used — its interface, its legibility, what it asks of the person relying on it.",
     significance: "The discipline that decides whether engineering rigor reaches anyone: the difference between a system that's technically correct and one a person can actually trust, verify, and correct when it's wrong.",

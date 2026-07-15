@@ -26,7 +26,19 @@ export interface GraphState {
   driftTime: number;
 }
 
-export function createGraphState(nodes: KnowledgeNode[], edges: KnowledgeEdge[]): GraphState {
+/**
+ * `initialCluster`, when given, seeds `emphasizedNodeIds` with that cluster's members — this is
+ * how arriving from the Atlas's docked state ("explore this section's ideas") reads as the graph
+ * already having emerged into that context, not an empty overview the visitor has to search into.
+ * It's a one-time seed, not a sticky mode: the very next hover/focus/search interaction overrides
+ * it through the normal `recomputeEmphasis` precedence, and clearing (Escape / empty click)
+ * returns to the full graph like any other session, not back to the cluster.
+ */
+export function createGraphState(
+  nodes: KnowledgeNode[],
+  edges: KnowledgeEdge[],
+  initialCluster?: string | null,
+): GraphState {
   const nodeOpacity: Record<string, number> = {};
   nodes.forEach((n) => {
     nodeOpacity[n._id] = 1;
@@ -36,11 +48,13 @@ export function createGraphState(nodes: KnowledgeNode[], edges: KnowledgeEdge[])
     edgeOpacity[i] = 1;
   });
 
+  const initialEmphasis = initialCluster ? clusterMatches(initialCluster, nodes) : null;
+
   return {
     hoveredNodeId: null,
     focusedNodeId: null,
     searchQuery: "",
-    emphasizedNodeIds: null,
+    emphasizedNodeIds: initialEmphasis && initialEmphasis.size > 0 ? initialEmphasis : null,
     nodeOpacity,
     edgeOpacity,
     driftTime: 0,
@@ -112,4 +126,10 @@ export function searchMatches(query: string, nodes: KnowledgeNode[]): Set<string
   const q = query.trim().toLowerCase();
   if (!q) return new Set();
   return new Set(nodes.filter((n) => n.label.toLowerCase().includes(q)).map((n) => n._id));
+}
+
+/** Nodes belonging to a given Atlas section — the same `cluster` field the Atlas reads, so this
+ *  and the Atlas's own body grouping can never drift apart into two mappings of one idea. */
+export function clusterMatches(cluster: string, nodes: KnowledgeNode[]): Set<string> {
+  return new Set(nodes.filter((n) => n.cluster === cluster).map((n) => n._id));
 }

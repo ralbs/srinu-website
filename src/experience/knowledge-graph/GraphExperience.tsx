@@ -15,6 +15,12 @@ import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
 export interface GraphExperienceProps {
   nodes: KnowledgeNode[];
   edges: KnowledgeEdge[];
+  /** An Atlas section id (matches KnowledgeNode.cluster) to arrive already exploring — see
+   *  app/knowledge-graph-prototype/page.tsx's `?cluster=` handling. */
+  initialCluster?: string | null;
+  /** The section's human label, resolved server-side from the shared graph — shown as "docked
+   *  from" context, not re-derived here. */
+  initialClusterLabel?: string | null;
 }
 
 /**
@@ -27,7 +33,12 @@ export interface GraphExperienceProps {
  * hover both write through the same handlers below, so either input method drives identical
  * visual state.
  */
-export function GraphExperience({ nodes, edges: allEdges }: GraphExperienceProps) {
+export function GraphExperience({
+  nodes,
+  edges: allEdges,
+  initialCluster = null,
+  initialClusterLabel = null,
+}: GraphExperienceProps) {
   const reduced = usePrefersReducedMotion();
   const hasWebGL = useHasWebGL();
   const qualityTier = useDeviceQualityTier();
@@ -42,7 +53,7 @@ export function GraphExperience({ nodes, edges: allEdges }: GraphExperienceProps
     [allEdges, nodeIds],
   );
 
-  const stateRef = useRef(createGraphState(nodes, edges));
+  const stateRef = useRef(createGraphState(nodes, edges, initialCluster));
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -129,6 +140,7 @@ export function GraphExperience({ nodes, edges: allEdges }: GraphExperienceProps
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         matchCount={matchCount}
+        dockedFromLabel={initialClusterLabel}
       />
 
       <GraphIndex

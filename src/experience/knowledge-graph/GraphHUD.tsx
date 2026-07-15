@@ -12,6 +12,9 @@ export interface GraphHUDProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   matchCount: number;
+  /** Section label the visitor docked from in the Atlas, if they arrived via `?cluster=` — see
+   *  app/knowledge-graph-prototype/page.tsx. Persistent context, not tied to hover/focus state. */
+  dockedFromLabel?: string | null;
 }
 
 const RELATIONSHIP_LABEL: Record<RelationshipType, string> = {
@@ -38,6 +41,7 @@ export function GraphHUD({
   searchQuery,
   onSearchChange,
   matchCount,
+  dockedFromLabel = null,
 }: GraphHUDProps) {
   const activeId = focusedNodeId ?? hoveredNodeId;
   const active = activeId ? nodes.find((n) => n._id === activeId) : null;
@@ -57,6 +61,9 @@ export function GraphHUD({
           <span className="mono-label text-text-muted">
             {nodes.length} ideas &middot; {edges.length} relationships
           </span>
+          {dockedFromLabel && (
+            <span className="mono-label text-slate-bright">Docked from &middot; {dockedFromLabel}</span>
+          )}
         </div>
 
         <div className="pointer-events-auto flex flex-col items-end gap-2">

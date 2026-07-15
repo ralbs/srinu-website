@@ -8,10 +8,20 @@ import type { RelationshipType } from "@/types/content";
  */
 export const NEUTRAL_NODE_COLOR = "#9096a3";
 
+/**
+ * Keyed by real Atlas section ids (curiosity/thinking/vision/research/knowledge/collaborate —
+ * see section-nodes.ts), not an arbitrary taxonomy — this is the same field the Atlas reads to
+ * know which body a domain node "belongs to." Colors drawn from the existing design-system
+ * palette, no new hues introduced. `knowledge`/`collaborate` are defined even though no domain
+ * node currently uses them, so the mapping doesn't silently fall back to neutral the day one does.
+ */
 const CLUSTER_COLORS: Record<string, string> = {
-  foundations: "#b7bec9",
-  computational: "#d9a06a",
-  applied: "#8fb4cc",
+  curiosity: "#d9a06a", // bronze-bright — the spark that starts everything else
+  thinking: "#b7bec9", // silver — foundational reasoning
+  research: "#6e93ac", // slate — applied, project-facing work
+  vision: "#8fb4cc", // slate-bright — forward-looking positions
+  knowledge: "#be8752", // bronze — the accumulated record
+  collaborate: "#7fb08a", // good — where the system opens outward
 };
 
 export function clusterColor(cluster: string): string {
