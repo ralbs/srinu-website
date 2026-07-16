@@ -1,5 +1,6 @@
 import { clusterColor, relationshipOpacity } from "@/experience/shared/graphVisualStyle";
 import { priorNodeId, laterNodeId } from "@/experience/shared/knowledgeGraph";
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
 import { computeGraphLayout } from "./graphLayout";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
 
@@ -44,7 +45,7 @@ export function StaticFallback({ nodes, edges }: StaticFallbackProps) {
             y1={y1}
             x2={x2}
             y2={y2}
-            stroke="#b7bec9"
+            stroke={COLOR_TOKENS.silver}
             strokeWidth={1}
             opacity={relationshipOpacity(edge.type)}
           />
@@ -64,7 +65,7 @@ export function StaticFallback({ nodes, edges }: StaticFallbackProps) {
               textAnchor="middle"
               fontSize={11}
               fontFamily="var(--font-mono)"
-              fill="#9096a3"
+              fill={COLOR_TOKENS.textMuted}
             >
               {node.label}
             </text>

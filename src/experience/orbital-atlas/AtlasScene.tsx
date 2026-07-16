@@ -6,6 +6,9 @@ import * as THREE from "three";
 import { orbitalPosition, orbitalPath } from "@/experience/shared/orbital-mechanics";
 import type { QualitySettings } from "@/experience/shared/useDeviceQualityTier";
 import { stepTransition, releaseToObservation, type TransitionState } from "@/experience/shared/transitionEngine";
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
+import { projectToScreen } from "@/experience/shared/spatialAttachment";
+import { dampToward } from "@/experience/shared/damping";
 import { sectionBodies } from "./atlasData";
 import { computeCameraTarget, createCameraTarget } from "./cameraRig";
 import type { AtlasState } from "./atlasState";
@@ -25,10 +28,10 @@ export interface AtlasSceneProps {
   onSelectBody: (id: string) => void;
 }
 
-const NEUTRAL = "#9096a3";
-const HOVER_COLOR = "#8fb4cc";
-const SELECTED_COLOR = "#d9a06a";
-const REFERENCE_COLOR = "#6e93ac";
+const NEUTRAL = COLOR_TOKENS.textMuted;
+const HOVER_COLOR = COLOR_TOKENS.slateBright;
+const SELECTED_COLOR = COLOR_TOKENS.bronzeBright;
+const REFERENCE_COLOR = COLOR_TOKENS.slate;
 
 // Pre-parsed once — `material.color.set("#hex")` re-parses the string every call, and this runs
 // per body, per frame. Copying a cached THREE.Color avoids that repeated string parse.
@@ -229,13 +232,13 @@ export function AtlasScene({
 
       // A resting camera drifts gently (observer, not presentation camera — see docs/MOTION.md).
       const smoothing = reduced ? 1 : Math.min(delta * 0.9, 1);
-      camera.position.x += (target.position.x + driftX - camera.position.x) * smoothing;
-      camera.position.y += (target.position.y + driftY - camera.position.y) * smoothing;
-      camera.position.z += (target.position.z - camera.position.z) * smoothing;
+      camera.position.x = dampToward(camera.position.x, target.position.x + driftX, smoothing);
+      camera.position.y = dampToward(camera.position.y, target.position.y + driftY, smoothing);
+      camera.position.z = dampToward(camera.position.z, target.position.z, smoothing);
       camera.lookAt(target.lookAt);
       if ("fov" in camera) {
         const cam = camera as THREE.PerspectiveCamera;
-        cam.fov += (target.fov - cam.fov) * smoothing;
+        cam.fov = dampToward(cam.fov, target.fov, smoothing);
         cam.updateProjectionMatrix();
       }
     }
@@ -254,15 +257,8 @@ export function AtlasScene({
         ? ORIGIN
         : null;
     if (attachTarget) {
-      screenScratch.current.copy(attachTarget).project(camera);
-      if (screenScratch.current.z >= -1 && screenScratch.current.z <= 1) {
-        state.screenPosition = {
-          x: ((screenScratch.current.x + 1) / 2) * size.width,
-          y: ((1 - screenScratch.current.y) / 2) * size.height,
-        };
-      } else {
-        state.screenPosition = null;
-      }
+      screenScratch.current.copy(attachTarget);
+      state.screenPosition = projectToScreen(camera, size, screenScratch.current);
     } else {
       state.screenPosition = null;
     }

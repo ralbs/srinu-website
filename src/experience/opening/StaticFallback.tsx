@@ -1,5 +1,6 @@
 import { orbitalPosition } from "@/experience/shared/orbital-mechanics";
 import { assignOrbitalElements } from "@/experience/shared/orbitAssignment";
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
 import { clusterColor, relationshipOpacity } from "./visualStyle";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
 
@@ -47,7 +48,7 @@ export function StaticFallback({ nodes, edges }: StaticFallbackProps) {
             y1={from[1]}
             x2={to[0]}
             y2={to[1]}
-            stroke="#b7bec9"
+            stroke={COLOR_TOKENS.silver}
             strokeWidth={1}
             opacity={relationshipOpacity(edge.type)}
           />

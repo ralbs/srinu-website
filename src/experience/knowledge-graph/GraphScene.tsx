@@ -6,6 +6,9 @@ import * as THREE from "three";
 import { clusterColor, NEUTRAL_NODE_COLOR, relationshipOpacity } from "@/experience/shared/graphVisualStyle";
 import { priorNodeId, laterNodeId } from "@/experience/shared/knowledgeGraph";
 import type { QualitySettings } from "@/experience/shared/useDeviceQualityTier";
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
+import { projectToScreen } from "@/experience/shared/spatialAttachment";
+import { dampToward } from "@/experience/shared/damping";
 import { computeGraphLayout, maxDepth } from "./graphLayout";
 import type { GraphState } from "./graphState";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
@@ -20,9 +23,9 @@ export interface GraphSceneProps {
   onFocusNode: (id: string | null) => void;
 }
 
-const HOVER_COLOR = "#8fb4cc";
-const FOCUS_COLOR = "#d9a06a";
-const RING_COLOR = "#3a4049";
+const HOVER_COLOR = COLOR_TOKENS.slateBright;
+const FOCUS_COLOR = COLOR_TOKENS.bronzeBright;
+const RING_COLOR = COLOR_TOKENS.borderStrong;
 const DIMMED_OPACITY = 0.12;
 
 const MIN_WEIGHT = 1.6;
@@ -203,15 +206,8 @@ export const GraphScene = memo(function GraphScene({
     const activeNodeId = state.focusedNodeId ?? state.hoveredNodeId;
     const activePos = activeNodeId ? layout[activeNodeId] : null;
     if (activePos) {
-      screenScratch.current.set(activePos.x, 0, activePos.z).project(camera);
-      if (screenScratch.current.z >= -1 && screenScratch.current.z <= 1) {
-        state.screenPosition = {
-          x: ((screenScratch.current.x + 1) / 2) * size.width,
-          y: ((1 - screenScratch.current.y) / 2) * size.height,
-        };
-      } else {
-        state.screenPosition = null;
-      }
+      screenScratch.current.set(activePos.x, 0, activePos.z);
+      state.screenPosition = projectToScreen(camera, size, screenScratch.current);
     } else {
       state.screenPosition = null;
     }
@@ -239,15 +235,15 @@ export const GraphScene = memo(function GraphScene({
     }
 
     const smoothing = reduced ? 1 : Math.min(delta * (focusedPos ? 1.6 : 0.6), 1);
-    camera.position.x += (targetX - camera.position.x) * smoothing;
-    camera.position.y += (targetY - camera.position.y) * smoothing;
-    camera.position.z += (targetZ - camera.position.z) * smoothing;
+    camera.position.x = dampToward(camera.position.x, targetX, smoothing);
+    camera.position.y = dampToward(camera.position.y, targetY, smoothing);
+    camera.position.z = dampToward(camera.position.z, targetZ, smoothing);
     camera.lookAt(
       focusedPos ? new THREE.Vector3(focusedPos.x * 0.35, 0, focusedPos.z * 0.35) : new THREE.Vector3(0, 0, 0),
     );
     if ("fov" in camera) {
       const cam = camera as THREE.PerspectiveCamera;
-      cam.fov += (targetFov - cam.fov) * smoothing;
+      cam.fov = dampToward(cam.fov, targetFov, smoothing);
       cam.updateProjectionMatrix();
     }
   });

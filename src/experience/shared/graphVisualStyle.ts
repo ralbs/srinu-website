@@ -1,4 +1,5 @@
 import type { RelationshipType } from "@/types/content";
+import { COLOR_TOKENS } from "./colorTokens";
 
 /**
  * Deliberately dimmer/duller than every cluster color, so a neutral→cluster-color transition
@@ -6,7 +7,7 @@ import type { RelationshipType } from "@/types/content";
  * cluster a node belongs to — a node never "transitions" into a color identical to where it
  * started.
  */
-export const NEUTRAL_NODE_COLOR = "#9096a3";
+export const NEUTRAL_NODE_COLOR = COLOR_TOKENS.textMuted;
 
 /**
  * Keyed by real Atlas section ids (curiosity/thinking/vision/research/knowledge/collaborate —
@@ -14,14 +15,16 @@ export const NEUTRAL_NODE_COLOR = "#9096a3";
  * know which body a domain node "belongs to." Colors drawn from the existing design-system
  * palette, no new hues introduced. `knowledge`/`collaborate` are defined even though no domain
  * node currently uses them, so the mapping doesn't silently fall back to neutral the day one does.
+ * `collaborate`'s green isn't one of `COLOR_TOKENS`' core hues (see `DESIGN_SYSTEM.md`'s Color
+ * table) — a deliberate one-off for "where the system opens outward," not an oversight.
  */
 const CLUSTER_COLORS: Record<string, string> = {
-  curiosity: "#d9a06a", // bronze-bright — the spark that starts everything else
-  thinking: "#b7bec9", // silver — foundational reasoning
-  research: "#6e93ac", // slate — applied, project-facing work
-  vision: "#8fb4cc", // slate-bright — forward-looking positions
-  knowledge: "#be8752", // bronze — the accumulated record
-  collaborate: "#7fb08a", // good — where the system opens outward
+  curiosity: COLOR_TOKENS.bronzeBright, // the spark that starts everything else
+  thinking: COLOR_TOKENS.silver, // foundational reasoning
+  research: COLOR_TOKENS.slate, // applied, project-facing work
+  vision: COLOR_TOKENS.slateBright, // forward-looking positions
+  knowledge: COLOR_TOKENS.bronze, // the accumulated record
+  collaborate: "#7fb08a", // where the system opens outward
 };
 
 export function clusterColor(cluster: string): string {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMediaQuery } from "./useMediaQuery";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 /**
  * Hydration-safe reduced-motion check, shared by every not-yet-rebuilt page's motion primitives
@@ -10,10 +10,12 @@ import { useMediaQuery } from "./useMediaQuery";
  * synchronously on the client's first render — when the OS/browser already has reduced motion
  * set, that first client render's value differs from the server's (no `window` during SSR),
  * producing a real hydration mismatch (caught via Playwright's `reducedMotion: "reduce"` context
- * during a visual QA pass, not a false alarm). `useMediaQuery` is built on
- * `useSyncExternalStore`, which React guarantees uses `getServerSnapshot` for the first client
- * render too — so hydration always matches, and the real value applies only after mount.
+ * during a visual QA pass, not a false alarm). Now identical in implementation to
+ * `usePrefersReducedMotion` (both reduce to the same `useMediaQuery` call, which is itself
+ * hydration-safe via `useSyncExternalStore`) — kept as a separate export only so the ~4 not-yet-
+ * rebuilt pages that already import this name don't need to change, not because the check itself
+ * differs for Project ORBIT's own components.
  */
 export function useReducedMotion(): boolean {
-  return useMediaQuery("(prefers-reduced-motion: reduce)");
+  return usePrefersReducedMotion();
 }

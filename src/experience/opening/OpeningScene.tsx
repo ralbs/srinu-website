@@ -7,6 +7,8 @@ import * as THREE from "three";
 import { orbitalPosition, orbitalPath } from "@/experience/shared/orbital-mechanics";
 import { assignOrbitalElements } from "@/experience/shared/orbitAssignment";
 import type { QualitySettings } from "@/experience/shared/useDeviceQualityTier";
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
+import { dampToward } from "@/experience/shared/damping";
 import { clusterColor, NEUTRAL_NODE_COLOR } from "./visualStyle";
 import type { OpeningState } from "./openingState";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
@@ -88,7 +90,7 @@ export function OpeningScene({
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
         const material = new THREE.LineBasicMaterial({
-          color: "#b7bec9",
+          color: COLOR_TOKENS.silver,
           transparent: true,
           opacity: 0,
         });
@@ -203,9 +205,9 @@ export function OpeningScene({
       const driftY = Math.cos(dt * 0.05) * 0.035 + Math.sin(dt * 0.11 + 0.4) * 0.02;
       const targetZ = THREE.MathUtils.lerp(BASE_CAMERA_Z, PULLBACK_CAMERA_Z, state.cameraPullback);
 
-      camera.position.x += (driftX - camera.position.x) * Math.min(delta * 0.5, 1);
-      camera.position.y += (driftY - camera.position.y) * Math.min(delta * 0.5, 1);
-      camera.position.z += (targetZ - camera.position.z) * Math.min(delta * 0.7, 1);
+      camera.position.x = dampToward(camera.position.x, driftX, Math.min(delta * 0.5, 1));
+      camera.position.y = dampToward(camera.position.y, driftY, Math.min(delta * 0.5, 1));
+      camera.position.z = dampToward(camera.position.z, targetZ, Math.min(delta * 0.7, 1));
     }
     camera.lookAt(0, 0, 0);
   });

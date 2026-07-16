@@ -1,9 +1,11 @@
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export interface CoordinateLabelProps extends ComponentPropsWithoutRef<"span"> {
+export interface CoordinateLabelProps extends Omit<ComponentPropsWithoutRef<"span">, "children"> {
   label: string;
-  value?: string;
+  /** A plain string for the common case, or a composed node (e.g. `DistanceReadout`'s
+   *  `mono-data`-styled tabular value) when the value needs its own formatting. */
+  value?: ReactNode;
   tone?: "default" | "accent" | "interactive";
 }
 

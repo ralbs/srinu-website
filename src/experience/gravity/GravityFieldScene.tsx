@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { gsap } from "@/lib/gsap";
 import { duration, gsapEasing } from "@/lib/motion";
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
 
 const VERTEX_SHADER = /* glsl */ `
   uniform float uAmplitude;
@@ -54,7 +55,7 @@ export function GravityFieldScene({ reduced }: GravityFieldSceneProps) {
     () => ({
       uAmplitude: { value: 0 },
       uRadius: { value: RADIUS },
-      uColor: { value: new THREE.Color("#b7bec9") },
+      uColor: { value: new THREE.Color(COLOR_TOKENS.silver) },
       uOpacity: { value: 0.42 },
     }),
     [],
@@ -115,11 +116,11 @@ export function GravityFieldScene({ reduced }: GravityFieldSceneProps) {
       </mesh>
       <mesh ref={singularityRef} position={[0, 0, 0]}>
         <sphereGeometry args={[0.05, 20, 20]} />
-        <meshBasicMaterial color="#d9a06a" />
+        <meshBasicMaterial color={COLOR_TOKENS.bronzeBright} />
       </mesh>
       <mesh position={[0, 0, 0]}>
         <sphereGeometry args={[0.22, 20, 20]} />
-        <meshBasicMaterial color="#be8752" transparent opacity={0.12} depthWrite={false} />
+        <meshBasicMaterial color={COLOR_TOKENS.bronze} transparent opacity={0.12} depthWrite={false} />
       </mesh>
     </group>
   );

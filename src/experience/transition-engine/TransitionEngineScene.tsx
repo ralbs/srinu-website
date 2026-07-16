@@ -4,6 +4,8 @@ import { memo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { stepTransition, type TransitionState } from "@/experience/shared/transitionEngine";
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
+import { projectToScreen } from "@/experience/shared/spatialAttachment";
 import { waypoints, type Waypoint } from "./destinations";
 
 export interface TransitionEngineSceneProps {
@@ -22,8 +24,8 @@ export interface TransitionEngineSceneProps {
   onSelectWaypoint: (waypoint: Waypoint) => void;
 }
 
-const MARKER_COLOR = "#9096a3";
-const DOCKED_COLOR = "#d9a06a";
+const MARKER_COLOR = COLOR_TOKENS.textMuted;
+const DOCKED_COLOR = COLOR_TOKENS.bronzeBright;
 // Pre-parsed once — material.color.set("#hex") re-parses the string every call, and this would
 // otherwise run per marker, per frame. Same fix as the Atlas's Phase 1 review.
 const MARKER_COLOR_OBJ = new THREE.Color(MARKER_COLOR);
@@ -81,15 +83,8 @@ export const TransitionEngineScene = memo(function TransitionEngineScene({
     // update above so this reflects the transform actually used to render this frame.
     const targetWaypoint = dockedIdRef.current ? waypoints.find((wp) => wp.id === dockedIdRef.current) : null;
     const attachTarget = targetWaypoint ? targetWaypoint.markerPosition : ORIGIN;
-    screenScratch.current.copy(attachTarget).project(camera);
-    if (screenScratch.current.z >= -1 && screenScratch.current.z <= 1) {
-      screenPositionRef.current = {
-        x: ((screenScratch.current.x + 1) / 2) * size.width,
-        y: ((1 - screenScratch.current.y) / 2) * size.height,
-      };
-    } else {
-      screenPositionRef.current = null;
-    }
+    screenScratch.current.copy(attachTarget);
+    screenPositionRef.current = projectToScreen(camera, size, screenScratch.current);
   });
 
   return (
@@ -100,7 +95,7 @@ export const TransitionEngineScene = memo(function TransitionEngineScene({
           reference-frame marker, not a body itself. */}
       <mesh rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
         <ringGeometry args={[0.09, 0.11, 32]} />
-        <meshBasicMaterial color="#6e93ac" transparent opacity={0.4} />
+        <meshBasicMaterial color={COLOR_TOKENS.slate} transparent opacity={0.4} />
       </mesh>
 
       {waypoints.map((wp) => (

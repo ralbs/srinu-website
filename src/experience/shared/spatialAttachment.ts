@@ -1,3 +1,28 @@
+import type * as THREE from "three";
+
+/**
+ * The NDC→pixel projection every screen-attached HUD panel needs to find its anchor point: project
+ * a world position through the active camera, then convert to CSS pixels, or `null` if the point
+ * has rotated behind the camera (projected z outside [-1, 1]). Was copy-pasted identically in
+ * `AtlasScene.tsx`, `GraphScene.tsx`, and `TransitionEngineScene.tsx` before being extracted here
+ * — same math in all three, only *what* world position gets written into `worldPosition` before
+ * calling this differed per scene, so that part stays the caller's job. Mutates `worldPosition` in
+ * place (via `.project()`) the same way each call site's own scratch vector already did, to stay
+ * allocation-free inside a `useFrame` loop.
+ */
+export function projectToScreen(
+  camera: THREE.Camera,
+  size: { width: number; height: number },
+  worldPosition: THREE.Vector3,
+): { x: number; y: number } | null {
+  worldPosition.project(camera);
+  if (worldPosition.z < -1 || worldPosition.z > 1) return null;
+  return {
+    x: ((worldPosition.x + 1) / 2) * size.width,
+    y: ((1 - worldPosition.y) / 2) * size.height,
+  };
+}
+
 /**
  * Shared by every experience whose HUD attaches a detail panel to a live screen-projected point
  * (Knowledge Graph's `NodeInspector`, Atlas's destination panel, the Transition Engine's

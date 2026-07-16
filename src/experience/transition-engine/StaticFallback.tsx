@@ -1,3 +1,4 @@
+import { COLOR_TOKENS } from "@/experience/shared/colorTokens";
 import { waypoints } from "./destinations";
 
 const WIDTH = 900;
@@ -23,15 +24,22 @@ export function StaticFallback() {
       role="img"
       aria-label="A set of waypoints in space, each reachable by an orbital transfer."
     >
-      <circle cx={homeX} cy={homeY} r={5} fill="none" stroke="#6e93ac" strokeWidth={1.5} opacity={0.5} />
+      <circle cx={homeX} cy={homeY} r={5} fill="none" stroke={COLOR_TOKENS.slate} strokeWidth={1.5} opacity={0.5} />
       {waypoints.map((wp) => {
         const [x, y] = project(wp.markerPosition.x, wp.markerPosition.z);
         return (
           <g key={wp.id}>
-            <line x1={homeX} y1={homeY} x2={x} y2={y} stroke="#3a4049" strokeWidth={1} />
-            <circle cx={x} cy={y} r={7} fill="#9096a3" opacity={0.16} />
-            <circle cx={x} cy={y} r={2.4} fill="#9096a3" />
-            <text x={x} y={y - 12} textAnchor="middle" fontSize={11} fontFamily="var(--font-mono)" fill="#9096a3">
+            <line x1={homeX} y1={homeY} x2={x} y2={y} stroke={COLOR_TOKENS.borderStrong} strokeWidth={1} />
+            <circle cx={x} cy={y} r={7} fill={COLOR_TOKENS.textMuted} opacity={0.16} />
+            <circle cx={x} cy={y} r={2.4} fill={COLOR_TOKENS.textMuted} />
+            <text
+              x={x}
+              y={y - 12}
+              textAnchor="middle"
+              fontSize={11}
+              fontFamily="var(--font-mono)"
+              fill={COLOR_TOKENS.textMuted}
+            >
               {wp.label}
             </text>
           </g>

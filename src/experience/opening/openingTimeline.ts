@@ -1,4 +1,5 @@
 import { gsap } from "@/lib/gsap";
+import { gsapEasing } from "@/lib/motion";
 import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
 import type { OpeningState } from "./openingState";
 import { relationshipOpacity } from "./visualStyle";
@@ -51,7 +52,7 @@ export function buildOpeningTimeline({
 
   // Preview-speed orbital motion eases down to real speed across the whole sequence, so node
   // arcs are visibly readable within seconds rather than needing the full 20–40s real period.
-  tl.to(state, { timeScale: 1, duration: OPENING_DURATION, ease: "power1.inOut" }, 0);
+  tl.to(state, { timeScale: 1, duration: OPENING_DURATION, ease: gsapEasing.transfer }, 0);
 
   nodes.forEach((node, index) => {
     const nodeState = state.nodes[node._id];
@@ -78,7 +79,7 @@ export function buildOpeningTimeline({
     if (!nodeState) return;
     tl.to(
       nodeState,
-      { colorProgress: 1, duration: COLOR_DURATION, ease: "power1.inOut" },
+      { colorProgress: 1, duration: COLOR_DURATION, ease: gsapEasing.transfer },
       COLOR_START,
     );
   });
