@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProject, getProjects } from "@/content";
-import { ProjectView } from "@/features/works";
+import { ResearchDossierView } from "@/features/research";
 
-interface ProjectPageProps {
+interface ResearchDossierPageProps {
   params: Promise<{ slug: string }>;
 }
 
@@ -14,7 +14,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-}: ProjectPageProps): Promise<Metadata> {
+}: ResearchDossierPageProps): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProject(slug);
 
@@ -28,7 +28,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProjectPage({ params }: ProjectPageProps) {
+export default async function ResearchDossierPage({ params }: ResearchDossierPageProps) {
   const { slug } = await params;
   const project = await getProject(slug);
 
@@ -36,5 +36,5 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     notFound();
   }
 
-  return <ProjectView project={project} />;
+  return <ResearchDossierView project={project} />;
 }

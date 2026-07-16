@@ -25,8 +25,10 @@ const base = "group block border-t border-hairline py-6 transition-colors durati
 
 /**
  * Editorial list row, not a boxed dashboard card — hairline top border, no shadow, minimal
- * radius. Used for Works/Journal index rows. When `href` is set the whole row is a link and the
- * title picks up the accent color on hover via <CardTitle>.
+ * radius. When `href` is set the whole row is a link and the title picks up the accent color on
+ * hover via <CardTitle>. Research and Knowledge now use their own Mission Control-primitive
+ * layouts (CornerFrame-based rows, the live graph) instead of this — kept as the general-purpose
+ * list-row primitive for any future page that wants a plain editorial list.
  */
 export function Card({ className, children, ...props }: CardProps) {
   const isLink = props.href !== undefined;
