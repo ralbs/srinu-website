@@ -14,6 +14,10 @@ the map to them plus engineering conventions.
 - [`docs/CONTENT_GUIDE.md`](docs/CONTENT_GUIDE.md) — writing rules per page, the no-fabrication rule
 - [`docs/CASE_STUDIES.md`](docs/CASE_STUDIES.md) — the Works page's five-part template
 - [`docs/MOTION.md`](docs/MOTION.md) — motion tokens, allowed/forbidden patterns
+- [`docs/EXPERIENCE_ARCHITECTURE.md`](docs/EXPERIENCE_ARCHITECTURE.md) — the Experience Layer's
+  engineering reference: subsystem boundaries, shared APIs, rendering pipeline, performance
+  budgets, accessibility guarantees. Read this before touching `src/experience/` or
+  `src/components/mission-control/`.
 - [`ROADMAP.md`](ROADMAP.md) — phased plan, what's done vs. next
 
 ## Non-negotiables (repeated here because they're the easiest to violate by accident)
