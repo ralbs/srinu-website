@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -98,7 +99,7 @@ interface CanvasHostProps {
  * src/experience/transition-engine/TransitionEngineExperience.tsx, where this exact split was
  * needed to stop a confirmed React 19 / R3F v9 issue: `React.memo` alone does not reliably stop a
  * re-render from propagating into a Canvas subtree when an *ancestor* re-renders, even with zero
- * prop changes. AtlasPrototype below holds no state of its own for the same reason.
+ * prop changes. AtlasExperience below holds no state of its own for the same reason.
  */
 const CanvasHost = memo(function CanvasHost({
   hasWebGL,
@@ -174,13 +175,14 @@ function AtlasTelemetry({ atlasState, transitionState }: AtlasTelemetryProps) {
 }
 
 /**
- * Standalone prototype — deliberately NOT wired into the real site navigation yet. See
- * docs/MOTION.md's Orbital Atlas section. As of Phase 3's adoption, this is the shared Transition
- * Engine's proving ground: every discrete rest-tier maneuver (approach/capture/docked/return-to-
- * observation) is a real `requestTransition` call, replacing the bespoke exponential-decay easing
- * this prototype used through Phase 1/2.
+ * The real Orbital Atlas (`app/atlas/page.tsx`) — prototyped independently, measured, reviewed,
+ * and approved before integration; see docs/MOTION.md's Orbital Atlas section. As of Phase 3's
+ * adoption, this is the shared Transition Engine's proving ground: every discrete rest-tier
+ * maneuver (approach/capture/docked/return-to-observation) is a real `requestTransition` call,
+ * replacing the bespoke exponential-decay easing this used through Phase 1/2.
  */
-export function AtlasPrototype() {
+export function AtlasExperience() {
+  const router = useRouter();
   const reduced = usePrefersReducedMotion();
   const hasWebGL = useHasWebGL();
   const qualityTier = useDeviceQualityTier();
@@ -223,12 +225,16 @@ export function AtlasPrototype() {
         requestAtlasTransition("approach");
         return;
       }
-      // Same body clicked again — move closer.
+      // Same body clicked again — move closer, then navigate once docked. A body with no real
+      // page yet (href: null) has nothing further to do at "docked" — it just stays there.
       if (s.restState === "approach") requestAtlasTransition("capture");
       else if (s.restState === "capture") requestAtlasTransition("docked");
-      // Already "docked": a real integration would navigate here.
+      else if (s.restState === "docked") {
+        const href = sectionBodies.find((body) => body.id === id)?.href;
+        if (href) router.push(href);
+      }
     },
-    [requestAtlasTransition],
+    [requestAtlasTransition, router],
   );
 
   const handleMissedClick = useCallback(() => {

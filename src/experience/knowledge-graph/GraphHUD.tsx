@@ -10,7 +10,6 @@ import {
   TelemetryGroup,
   NodeInspector,
   RelationshipInspector,
-  MissionBadge,
 } from "@/components/mission-control";
 import type { GraphState } from "./graphState";
 import type { KnowledgeNode, KnowledgeEdge, RelationshipType } from "@/types/content";
@@ -25,7 +24,7 @@ export interface GraphHUDProps {
   onSearchChange: (value: string) => void;
   matchCount: number;
   /** Section label the visitor docked from in the Atlas, if they arrived via `?cluster=` — see
-   *  app/knowledge-graph-prototype/page.tsx. Persistent context, not tied to hover/focus state. */
+   *  app/knowledge/page.tsx. Persistent context, not tied to hover/focus state. */
   dockedFromLabel?: string | null;
 }
 
@@ -61,9 +60,10 @@ const RELATIONSHIP_LABEL: Record<RelationshipType, string> = {
  * carries real content (a node's summary/significance/reasoning), not just coordinate labels,
  * because the point of this system is to be read, not just watched.
  *
- * `pt-20` (not the site's usual `p-6`): this route's canvas wrapper is `fixed inset-0` (see
- * knowledge-graph-prototype/page.tsx), spanning the full viewport including the space the
- * sticky 53px-tall site header occupies — see AtlasHUD.tsx for the full account of this.
+ * `p-6`, not a header-clearance hack: `app/knowledge/page.tsx` places this experience in an
+ * in-flow `relative h-[100svh]` section (the same pattern `OpeningExperience` already uses on
+ * Home), which sits below the sticky site header in normal document flow rather than covering it
+ * via `fixed inset-0` — see AtlasHUD.tsx for the fuller account of this integration pattern.
  */
 export function GraphHUD({
   state,
@@ -87,7 +87,7 @@ export function GraphHUD({
   }
 
   return (
-    <div className="absolute inset-0 px-6 pb-6 pt-20">
+    <div className="absolute inset-0 p-6">
       <div className="pointer-events-none flex items-start justify-between">
         <TelemetryGroup>
           <StatusLine
@@ -152,11 +152,6 @@ export function GraphHUD({
           </NodeInspector>
         </div>
       )}
-
-      {/* Hidden below sm: a meta/reviewer note, the least essential element on a narrow screen. */}
-      <div className="pointer-events-none absolute bottom-6 right-6 hidden sm:block">
-        <MissionBadge>Prototype &middot; not integrated</MissionBadge>
-      </div>
     </div>
   );
 }

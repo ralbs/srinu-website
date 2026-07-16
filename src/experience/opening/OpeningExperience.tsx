@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { Canvas } from "@react-three/fiber";
 import { gsap } from "@/lib/gsap";
@@ -152,6 +153,20 @@ export function OpeningExperience({ author, content, nodes, edges }: OpeningExpe
         >
           Skip animation
         </button>
+      )}
+
+      {/* Optional, not required to proceed: the Atlas is a richer alternate way to browse the six
+       *  sections, alongside (not replacing) the header's lightweight text nav — see
+       *  docs/BRAND.md's "if a visitor notices the nav before the content, it's overbuilt." Only
+       *  appears once the orbital ecosystem has settled/revealed itself, matching the same
+       *  earned-disclosure principle the labels themselves follow. */}
+      {sequenceDone && (
+        <Link
+          href="/atlas"
+          className="pointer-events-auto absolute bottom-6 right-6 mono-label text-text-muted transition-colors duration-150 hover:text-bronze-bright"
+        >
+          Explore the Atlas <span aria-hidden="true">&rarr;</span>
+        </Link>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ import type { AtlasState } from "./atlasState";
 
 export interface AtlasSceneProps {
   state: AtlasState;
-  /** Owned by the parent, shared with the Transition Engine — see AtlasPrototype.tsx. Any
+  /** Owned by the parent, shared with the Transition Engine — see AtlasExperience.tsx. Any
    *  discrete rest-tier maneuver (approach/capture/docked/return-to-observation) is requested
    *  there and stepped here every frame; this component never calls `requestTransition` itself. */
   transitionState: TransitionState;
@@ -198,7 +198,7 @@ export function AtlasScene({
     }
 
     // Camera: a discrete rest-tier maneuver (any transfer requested by a click — see
-    // AtlasPrototype.tsx's requestAtlasTransition) is owned entirely by the shared Transition
+    // AtlasExperience.tsx's requestAtlasTransition) is owned entirely by the shared Transition
     // Engine once requested; this component only steps it and applies the result. Continuous,
     // scroll-driven observation-altitude control has no fixed destination for the engine's
     // trapezoidal profile to aim at, so it stays a bespoke ease, exactly as before Phase 3.

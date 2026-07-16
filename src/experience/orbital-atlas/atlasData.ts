@@ -34,10 +34,10 @@ import type { KnowledgeNode, KnowledgeEdge } from "@/types/content";
  */
 
 const HREF: Record<string, string | null> = {
-  curiosity: null,
+  curiosity: "/curiosity",
   thinking: "/thinking",
-  research: "/works",
-  knowledge: null,
+  research: "/research",
+  knowledge: "/knowledge",
   vision: "/vision",
   collaborate: "/collaborate",
 };

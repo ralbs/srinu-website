@@ -9,13 +9,12 @@ import {
   TrajectoryIndicator,
   DistanceReadout,
   TelemetryGroup,
-  MissionBadge,
 } from "@/components/mission-control";
 import { sectionBodies } from "./atlasData";
 
 export interface AtlasHUDProps {
   /** The transition phase's label while a maneuver is in progress, otherwise the settled rest
-   *  tier's label — resolved by the caller (AtlasPrototype's AtlasTelemetry), since only it polls
+   *  tier's label — resolved by the caller (AtlasExperience's AtlasTelemetry), since only it polls
    *  both the Atlas state and the Transition Engine's state. Rendered through
    *  `TrajectoryIndicator`, which supplies the in-transit-vs-settled disambiguation. */
   label: string;
@@ -39,11 +38,10 @@ export interface AtlasHUDProps {
  * no gauges or dense telemetry walls. Built entirely from `src/components/mission-control/`
  * primitives, the same language the Transition Engine and Knowledge Graph HUDs use.
  *
- * `pt-20` (not the site's usual `p-6`): this route's canvas wrapper is `fixed inset-0` (see
- * atlas-prototype/page.tsx), which spans the full viewport including the space the sticky
- * 53px-tall site header occupies — this HUD's top-row content lives in the same coordinate
- * space, so it needs its own clearance or it renders partially behind the header. Found by
- * actually looking at a screenshot, not by inspecting the DOM tree.
+ * `p-6`, not a header-clearance hack: `app/atlas/page.tsx` places this experience in an in-flow
+ * `relative h-[100svh]` section (the same pattern `OpeningExperience` already uses on Home), which
+ * sits below the sticky site header in normal document flow rather than covering it via
+ * `fixed inset-0` — so there's no overlap to compensate for here.
  */
 export function AtlasHUD({
   label,
@@ -60,7 +58,7 @@ export function AtlasHUD({
   const selectedSection = selected ? missionSectionFor(selected.id) : undefined;
 
   return (
-    <div className="pointer-events-none absolute inset-0 px-6 pb-6 pt-20">
+    <div className="pointer-events-none absolute inset-0 p-6">
       <div className="flex items-start justify-between">
         <StatusLine
           primary={<TrajectoryIndicator label={label} inTransit={inTransit} tone="accent" />}
@@ -114,7 +112,7 @@ export function AtlasHUD({
           )}
           {showExploreLink && selected && (
             <Link
-              href={`/knowledge-graph-prototype?cluster=${selected.id}`}
+              href={`/knowledge?cluster=${selected.id}`}
               className="mono-label pointer-events-auto mt-1 text-bronze-bright transition-colors duration-150 hover:text-text"
             >
               Explore related ideas &rarr;
@@ -122,12 +120,6 @@ export function AtlasHUD({
           )}
         </TelemetryGroup>
       )}
-
-      {/* Hidden below sm: at narrow widths this can collide with the Range/ETA block, which is
-          the more essential of the two — a meta/reviewer note yields first. */}
-      <div className="absolute bottom-6 right-6 hidden sm:block">
-        <MissionBadge>Prototype &middot; not integrated</MissionBadge>
-      </div>
     </div>
   );
 }

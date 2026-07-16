@@ -16,7 +16,7 @@ export interface GraphExperienceProps {
   nodes: KnowledgeNode[];
   edges: KnowledgeEdge[];
   /** An Atlas section id (matches KnowledgeNode.cluster) to arrive already exploring — see
-   *  app/knowledge-graph-prototype/page.tsx's `?cluster=` handling. */
+   *  app/knowledge/page.tsx's `?cluster=` handling. */
   initialCluster?: string | null;
   /** The section's human label, resolved server-side from the shared graph — shown as "docked
    *  from" context, not re-derived here. */
@@ -24,9 +24,9 @@ export interface GraphExperienceProps {
 }
 
 /**
- * Standalone prototype — deliberately NOT wired into the real site navigation yet. See
- * src/experience/knowledge-graph/README.md: prototype independently, measure performance,
- * present a design review before integrating.
+ * The real Knowledge orbit (`app/knowledge/page.tsx`) — prototyped independently, measured,
+ * reviewed, and approved before integration; see src/experience/knowledge-graph/README.md for
+ * that history.
  *
  * Keyboard accessibility is real here, not deferred (unlike the Opening's plan-only Phase 0
  * scaffold) — GraphIndex renders one real, tabbable button per node; keyboard focus and mouse

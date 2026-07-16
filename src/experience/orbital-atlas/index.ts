@@ -1,1 +1,1 @@
-export { AtlasPrototype } from "./AtlasPrototype";
+export { AtlasExperience } from "./AtlasExperience";
