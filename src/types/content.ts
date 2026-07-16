@@ -50,6 +50,11 @@ export interface EssaySection {
   body: Prose;
 }
 
+export interface CuriosityContent {
+  intro: Prose;
+  sections: EssaySection[];
+}
+
 export interface ThinkingContent {
   intro: Prose;
   sections: EssaySection[];

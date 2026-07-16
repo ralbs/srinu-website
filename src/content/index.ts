@@ -8,6 +8,7 @@ import { author } from "@/content/data/author";
 import { siteSettings } from "@/content/data/site-settings";
 import { navigation } from "@/content/data/navigation";
 import { homeContent } from "@/content/data/home";
+import { curiosityContent } from "@/content/data/curiosity";
 import { thinkingContent } from "@/content/data/thinking";
 import { visionContent } from "@/content/data/vision";
 import { collaborateContent } from "@/content/data/collaborate";
@@ -24,6 +25,7 @@ import type {
   SiteSettings,
   NavItem,
   HomeContent,
+  CuriosityContent,
   ThinkingContent,
   VisionContent,
   CollaborateContent,
@@ -51,6 +53,10 @@ export async function getNavigation(): Promise<NavItem[]> {
 
 export async function getHomeContent(): Promise<HomeContent> {
   return homeContent;
+}
+
+export async function getCuriosityContent(): Promise<CuriosityContent> {
+  return curiosityContent;
 }
 
 export async function getThinkingContent(): Promise<ThinkingContent> {
