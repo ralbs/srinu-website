@@ -13,11 +13,13 @@ the async adapter pattern all carry forward unchanged.
 
 ## Priority order notice (current)
 
-**Page implementation is paused.** Before rebuilding Thinking, Research, Vision, Mission Log/
-Knowledge, or Collaborate, the Experience Layer — five signature interaction systems plus the
-Signature Opening — gets built and verified, each independently prototyped before integration.
-A design review of all five follows before page work resumes. This section supersedes the phase
-numbering below it until that review happens; see "The Experience Layer" for current status.
+**Page implementation is paused, pending the complete Experience Layer review.** The Experience
+Layer — six signature interaction systems (Signature Opening, Orbital Atlas, Knowledge Graph,
+Transition Engine, Mission Control Language, Scientific Visualization Engine) — is now
+feature-complete, consolidated, and frozen (see "The Experience Layer — FROZEN" below). The
+complete review covering all six together is the last gate before Thinking, Research, Vision,
+Knowledge, and Collaborate resume being rebuilt. This section supersedes the phase numbering below
+it until that review happens; see "The Experience Layer" for current status.
 
 ## Phase A — Foundations ✅ complete (architecture only — visual system superseded)
 
@@ -56,11 +58,23 @@ numbering below it until that review happens; see "The Experience Layer" for cur
 currently render in the old editorial visual system but inherit the new Header/Footer/tokens —
 expected mid-migration state, not a bug. Blocked on the Experience Layer review below.
 
-## The Experience Layer (current priority)
+## The Experience Layer — FROZEN
 
-Five signature interaction systems, each prototyped independently before integration, per
-Srinu's explicit process. A design review follows all five; page implementation resumes only
-after that review. Full technical detail in `docs/MOTION.md`'s "Experience Layer" section.
+**All six systems are feature-complete and frozen as of the engineering-consolidation pass
+following Phase 5's approval.** No further redesign, new visual language, or new interface
+primitives — only bug fixes. This covers the Signature Opening, the Orbital Atlas, the Knowledge
+Graph, the Transition Engine, the Mission Control Language, and the Scientific Visualization
+Engine. An internal architecture audit consolidated duplicated logic across all six (color tokens,
+camera-easing math, screen projection, a duplicate reduced-motion hook — see the "Consolidate
+duplicated Experience Layer logic" commit) with zero visual, interaction, motion, or typography
+change, and `docs/EXPERIENCE_ARCHITECTURE.md` now documents the whole layer's structural
+boundaries as the engineering reference for every future contribution. Page implementation (see
+"Page Implementation" below) is the only work that continues past this point, and it *consumes*
+this layer rather than extending it.
+
+Six signature interaction systems, each prototyped independently before integration, per Srinu's
+explicit process. Full technical detail in `docs/MOTION.md`'s "Experience Layer" section and
+`docs/EXPERIENCE_ARCHITECTURE.md`'s engineering reference.
 
 - [x] **Phase 0 — Signature Opening Experience.** `src/experience/opening/`. Nine domains of
       thought becoming perceptible on real Keplerian orbits, connecting into clusters, camera
