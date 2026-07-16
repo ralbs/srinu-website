@@ -19,6 +19,10 @@ export interface EssayLayoutProps {
   /** A background/corner art primitive (ContourField, RippleRings) — purely textural, so it's
    *  positioned behind the reading column and given no semantic role. */
   art?: ReactNode;
+  /** Vision's manifesto register — intro paragraphs render as large italic pull-statements
+   *  instead of plain body copy, matching the "most opinionated page on the site" treatment it
+   *  had before this shared layout existed. Off by default (Curiosity, Thinking). */
+  introEmphasis?: boolean;
 }
 
 /**
@@ -27,7 +31,15 @@ export interface EssayLayoutProps {
  * section anchors (not decoration) sits alongside the reading column on wide viewports; on
  * narrower ones it drops out entirely rather than becoming unreadable clutter.
  */
-export function EssayLayout({ sectionId, title, intro, sections, figure, art }: EssayLayoutProps) {
+export function EssayLayout({
+  sectionId,
+  title,
+  intro,
+  sections,
+  figure,
+  art,
+  introEmphasis = false,
+}: EssayLayoutProps) {
   const section = missionSectionFor(sectionId);
 
   return (
@@ -44,13 +56,21 @@ export function EssayLayout({ sectionId, title, intro, sections, figure, art }: 
               <SectionIdentifier index={section?.index ?? 0} code={section?.code} label={title} active />
               <h1 className="mt-4 font-display text-orbit-lg font-semibold text-text text-balance">{title}</h1>
             </OrbitReveal>
-            {intro.map((paragraph, i) => (
-              <OrbitReveal key={paragraph} delay={0.05 + i * 0.03}>
-                <Body size="lg" muted className="mt-6">
-                  {paragraph}
-                </Body>
-              </OrbitReveal>
-            ))}
+            {intro.map((paragraph, i) =>
+              introEmphasis ? (
+                <OrbitReveal key={paragraph} delay={0.05 + i * 0.03}>
+                  <p className="mt-6 font-display text-orbit-md italic text-text text-balance">
+                    {paragraph}
+                  </p>
+                </OrbitReveal>
+              ) : (
+                <OrbitReveal key={paragraph} delay={0.05 + i * 0.03}>
+                  <Body size="lg" muted className="mt-6">
+                    {paragraph}
+                  </Body>
+                </OrbitReveal>
+              ),
+            )}
 
             {sections.map((s, i) => (
               <div key={s.heading}>
