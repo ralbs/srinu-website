@@ -13,13 +13,13 @@ the async adapter pattern all carry forward unchanged.
 
 ## Priority order notice (current)
 
-**Page implementation is paused, pending the complete Experience Layer review.** The Experience
-Layer — six signature interaction systems (Signature Opening, Orbital Atlas, Knowledge Graph,
-Transition Engine, Mission Control Language, Scientific Visualization Engine) — is now
-feature-complete, consolidated, and frozen (see "The Experience Layer — FROZEN" below). The
-complete review covering all six together is the last gate before Thinking, Research, Vision,
-Knowledge, and Collaborate resume being rebuilt. This section supersedes the phase numbering below
-it until that review happens; see "The Experience Layer" for current status.
+**Page implementation is complete.** The Experience Layer — six signature interaction systems
+(Signature Opening, Orbital Atlas, Knowledge Graph, Transition Engine, Mission Control Language,
+Scientific Visualization Engine) — is feature-complete, consolidated, frozen, and reviewed
+(APPROVED FOR SITE INTEGRATION; see "The Experience Layer — FROZEN" below), and every real site
+page now connects to it rather than treating any system as a standalone prototype — see "Page
+Implementation" below. Remaining work is Sanity migration and production hardening, not further
+Experience Layer integration.
 
 ## Phase A — Foundations ✅ complete (architecture only — visual system superseded)
 
@@ -228,48 +228,69 @@ explicit process. Full technical detail in `docs/MOTION.md`'s "Experience Layer"
       no new interface primitives introduced, per explicit instruction; `CornerFrame` promoted
       from `NodeInspector`-internal to a public export for this third consumer. Full account in
       `src/experience/visualization/README.md`.
-- [ ] **Complete Experience Layer review** — Signature Opening, Orbital Atlas, Knowledge Graph,
+- [x] **Complete Experience Layer review** — Signature Opening, Orbital Atlas, Knowledge Graph,
       Transition Engine, Mission Control Language, and the Scientific Visualization Engine
-      together, before page implementation resumes on the remaining site pages.
+      together. Concluded APPROVED FOR SITE INTEGRATION; page implementation below consumes the
+      six systems as documented in `docs/EXPERIENCE_ARCHITECTURE.md`.
 
 **Scope note on R3F usage:** the earlier "exactly two R3F scenes" budget (documented during
 Phase B) is superseded by this explicit five-system brief — Atlas, Knowledge Graph, and Docking
 Transition may all touch R3F. Performance scoping gets revisited per system as each is built, not
 pre-decided in the abstract.
 
-## Page Implementation (blocked on Experience Layer review)
+## Page Implementation ✅ complete (Sanity migration + production hardening remain)
 
 Renumbered from the earlier phase sequence to avoid colliding with the Experience Layer's own
-Phase 0–5 above. Nothing in this section starts until that review completes.
+Phase 0–5 above. Every real site page now connects to the Experience Layer per
+`docs/EXPERIENCE_ARCHITECTURE.md` rather than treating any of its six systems as a standalone
+prototype — see the "engineering consolidation pass" entry above for how the systems themselves
+were hardened first, and the full account of what changed on each page in each phase's own commit.
 
-### Page Phase 1 — Curiosity (Orbit One) + Thinking/Vision register pass
-Build the new Curiosity orbit (content brief in `CONTENT_GUIDE.md` — thematic, not
-autobiographical, per the no-fabrication rule). Rebuild Thinking and Vision on the new tokens/
-chrome; existing copy is reusable content, needs a voice-register pass, not a rewrite.
-
-### Page Phase 2 — Research (Orbit Three)
-Rebuild Works → Research: mission-station index, the Docking Transition system (Experience Layer
-Phase 3), updated dossier template (`docs/CASE_STUDIES.md`). Still blocked on Srinu supplying real
-source material for AQMS Intelligence Platform, TED Media Engineering, Engineering Design,
-Leadership — the structural rebuild can happen before that content arrives.
-
-### Page Phase 3 — Knowledge (Orbit Four)
-Wires the Experience Layer's Knowledge Graph (Phase 2) into a real page with real content. Blocked
-on Srinu having Journal/Reading List entries to populate it with, though the graph infrastructure
-itself doesn't need to wait.
-
-### Page Phase 4 — Collaborate reskin + Sanity CMS migration
-Collaborate gets the new visual system (low effort — it's deliberately simple). Sanity migration
-unchanged in substance from the original plan: Srinu creates a project/dataset, schemas mirror
-`src/types/content.ts`, `src/content/index.ts` adapters get swapped internally, no component
-changes required.
-
-### Page Phase 5 — Production Hardening
-- Full metadata/OG image coverage per route, sitemap.xml, robots.txt.
-- Accessibility audit against `docs/DESIGN_SYSTEM.md`'s baseline.
-- Lighthouse targets: Performance 95+, Accessibility 100, Best Practices 100, SEO 100 on every
-  route.
-- Deploy to Vercel, connect custom domain.
+- [x] **Page Phase 1 — Curiosity (Orbit One) + Thinking/Vision register pass.** Curiosity built
+      new (`src/app/curiosity/`, real first-draft thematic prose — no invented telescopes, years,
+      or schools, per `CONTENT_GUIDE.md`'s brief). Thinking and Vision migrated onto a new shared
+      `src/features/shared/EssayLayout.tsx` (real section rail, `SectionIdentifier` eyebrow with
+      the correct `ORBIT-NN` code) instead of each independently rendering the same flat centered-
+      prose column — this is the fix for the "reads like a blog, no depth" gap the Experience
+      Layer's own systems were built to close but hadn't yet been wired into any real page. Each
+      gained one real Scientific Visualization Engine diagram illustrating a specific claim
+      already in its own prose (a rotational vector field for Thinking's "Systems, not parts," a
+      Runge-Kutta flow field for Vision's "Scientific computing as infrastructure") — chosen for
+      what they actually demonstrate, never decoration. Existing copy needed only the planned
+      register pass, not a rewrite — already declarative on inspection.
+- [x] **Page Phase 2 — Research (Orbit Three).** Works → Research: the "orbital stations" row
+      index `docs/CASE_STUDIES.md` specified (a `CornerFrame`-wrapped row per mission with a real
+      `Station · NN` coordinate and a `MissionBadge`, not a tile grid), and the dossier template
+      gained mission-log section tags (OBJECTIVE/INVESTIGATION/SYSTEM ARCHITECTURE/LESSONS/NEXT
+      MISSION) over the unchanged five-part structure. Still blocked on Srinu supplying real
+      source material for AQMS Intelligence Platform, TED Media Engineering, Engineering Design,
+      Leadership — every dossier still renders the honest "this section is being written" empty
+      state, no fabrication.
+- [x] **Page Phase 3 — Knowledge (Orbit Four).** Journal's "notebook" framing is fully replaced:
+      `/knowledge` hosts the real Knowledge Graph (promoted out of `-prototype`, same in-flow
+      `relative h-[100svh]` pattern `OpeningExperience` already proved on Home) as the page's
+      primary content, using the 9 domain nodes already authored as legitimate first-draft content.
+      A compact honest-empty-state "Notes" section sits below for the still-unwritten research
+      notes/reading list/technical essays `CONTENT_GUIDE.md` describes becoming future graph nodes.
+- [x] **Orbital Atlas connected for real.** Not originally its own page phase, but part of
+      "connect everything": `/atlas` (promoted out of `-prototype`) is reachable via an "Explore
+      the Atlas" affordance on Home once the Signature Opening settles — an optional, richer way
+      to browse the six sections, not a replacement for the primary text nav (`BRAND.md`: "if a
+      visitor notices the nav before the content, it's overbuilt"). A docked body now really
+      navigates via `next/navigation`'s router using `atlasData.ts`'s `HREF` map, closing a gap a
+      Phase 3 code comment had flagged ("a real integration would navigate here").
+- [x] **Page Phase 4 — Collaborate reskin.** Content unchanged; wrapped in the same `CornerFrame`
+      Research/Knowledge use, with `docs/CONTENT_GUIDE.md`'s "open a channel" framing read as a
+      real `CoordinateLabel` eyebrow rather than a plain heading.
+- [ ] **Sanity CMS migration** — unchanged in substance from the original plan: Srinu creates a
+      project/dataset, schemas mirror `src/types/content.ts`, `src/content/index.ts` adapters get
+      swapped internally, no component changes required.
+- [ ] **Production Hardening**
+  - Full metadata/OG image coverage per route, sitemap.xml, robots.txt.
+  - Accessibility audit against `docs/DESIGN_SYSTEM.md`'s baseline.
+  - Lighthouse targets: Performance 95+, Accessibility 100, Best Practices 100, SEO 100 on every
+    route.
+  - Deploy to Vercel, connect custom domain.
 
 ## Explicitly out of scope / rejected
 

@@ -1,4 +1,4 @@
-import { Container, Display, Body } from "@/components/ui";
+import { Container, Body } from "@/components/ui";
 import { OrbitReveal } from "@/components/motion";
 import { CoordinateLabel, MissionBadge, TelemetryGroup } from "@/components/mission-control";
 import { cn } from "@/lib/utils";
@@ -39,9 +39,9 @@ export function ResearchDossierView({ project }: ResearchDossierViewProps) {
             </TelemetryGroup>
           </OrbitReveal>
           <OrbitReveal delay={0.05}>
-            <Display size="xl" as="h1" className="mt-4">
+            <h1 className="mt-4 font-display text-orbit-lg font-semibold text-text text-balance">
               {project.title}
-            </Display>
+            </h1>
           </OrbitReveal>
           <OrbitReveal delay={0.1}>
             <Body size="lg" muted className="mt-6">

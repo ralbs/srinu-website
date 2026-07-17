@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Container, Display, Body } from "@/components/ui";
+import { Container, Body } from "@/components/ui";
 import { OrbitReveal } from "@/components/motion";
 import { CornerFrame, CoordinateLabel, MissionBadge, SectionIdentifier } from "@/components/mission-control";
 import { missionSectionFor } from "@/experience/shared/missionTaxonomy";
@@ -22,9 +22,7 @@ export function ResearchIndexView({ projects }: ResearchIndexViewProps) {
       <Container size="prose">
         <OrbitReveal>
           <SectionIdentifier index={section?.index ?? 3} code={section?.code} label="Research" active />
-          <Display size="xl" as="h1" className="mt-4">
-            Research
-          </Display>
+          <h1 className="mt-4 font-display text-orbit-lg font-semibold text-text text-balance">Research</h1>
         </OrbitReveal>
         <OrbitReveal delay={0.05}>
           <Body size="lg" muted className="mt-6">

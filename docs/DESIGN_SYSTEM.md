@@ -155,39 +155,37 @@ Engine section and `ROADMAP.md`'s Phase 3 entry for the full account.
 
 ## 3D scoping
 
-**Superseded by the Experience Layer brief** (see `ROADMAP.md`) — the earlier "exactly two R3F
-scenes" budget below was correct for the Phase B pivot, but Srinu has since asked for six
-independent experience systems (Orbital Atlas, Knowledge Graph, Transition Engine, Mission
-Control Language, the Scientific Visualization Engine) plus the Signature Opening, several of
-which may legitimately touch R3F. Kept here for the reasoning it still contributes; scope gets
-revisited per-system as each is built, not pre-decided in the abstract. As it turned out, the
-Scientific Visualization Engine (Phase 5) stayed Canvas2D throughout — none of its ten families
-needed 3D, consistent with the governing principle below.
+**Settled, per the completed Experience Layer** (see `ROADMAP.md` and
+`docs/EXPERIENCE_ARCHITECTURE.md`) — the earlier "exactly two R3F scenes" budget was correct for
+the Phase B pivot; Srinu then asked for six independent experience systems, four of which touch
+R3F. All six are now built, frozen, and connected into real routes.
 
 **95% of the interface is HTML, CSS, SVG, and GSAP** remains the governing principle regardless —
-R3F earns its place per signature moment, never by default.
+R3F earns its place per signature moment, never by default. The Scientific Visualization Engine
+(Phase 5) is the concrete proof: none of its ten families needed 3D, and it stayed Canvas2D
+throughout.
 
-Built so far:
+Built and integrated:
 
-1. **Signature Opening Experience** (Orbit Zero) — `src/experience/opening/`. One scene,
-   nine nodes on real Keplerian orbits (from the shared knowledge graph — see
-   `types/content.ts`), settles after ~19s, never persists as ambient wallpaper. Real measured
-   performance in `docs/PERFORMANCE.md`; full behavioral detail in `MOTION.md`.
-
-Still to be scoped as each is built (Experience Layer Phase 1–3):
-
-2. **Orbital Atlas** (navigation) — R3F usage TBD when prototyped independently.
-3. **Knowledge Graph** (Orbit Four) — one reusable graph component, two data sets, R3F-driven.
-4. **Docking Transition** — the brief's fuller description ("camera performs orbital transfer")
-   argues for a real 3D camera move here, revisiting the earlier GSAP/CSS-only scope correction
-   made during Phase B. Decide when this is actually prototyped (Experience Layer Phase 3), not
-   here in the abstract.
+1. **Signature Opening Experience** (Orbit Zero, `/`) — `src/experience/opening/`. One scene, nine
+   nodes on real Keplerian orbits (from the shared knowledge graph — see `types/content.ts`),
+   settles after ~19s, never persists as ambient wallpaper. Real measured performance in
+   `docs/PERFORMANCE.md`; full behavioral detail in `MOTION.md`.
+2. **Orbital Atlas** (`/atlas`) — `src/experience/orbital-atlas/`. Site navigation as orbital
+   bodies, reachable via an "Explore" affordance from Home rather than replacing the primary text
+   nav — see `docs/BRAND.md`'s "if a visitor notices the nav before the content, it's overbuilt."
+3. **Knowledge Graph** (Orbit Four, `/knowledge`) — `src/experience/knowledge-graph/`. One
+   reusable graph component rendering the real domain-node dataset, R3F-driven, now the page's
+   primary content rather than a standalone prototype.
+4. **Transition Engine** — `src/experience/shared/transitionEngine.ts`. Not its own route; a real
+   trapezoidal-kinematics camera transit every other R3F experience requests from, most visibly
+   inside the Orbital Atlas's docking sequence.
 
 The persistent-nav "orbital position indicator" from the original hybrid brief stays **lightweight
 SVG/CSS, not R3F** — a persistent 3D canvas mounted on every route is a real performance/battery
 cost for something on-screen the whole session, and the mission-planning *language* in the nav
-(§ Navigation above) delivers the same brand signal without it. This specific substitution is
-unaffected by the Experience Layer expansion.
+(§ Navigation above) delivers the same brand signal without it. This held throughout the Experience
+Layer's build-out: none of the six systems runs continuously across every route.
 
 ## Accessibility baseline
 

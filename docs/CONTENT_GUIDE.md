@@ -31,13 +31,13 @@ previous version of this guide unchanged:
 
 | Orbit | Name | Was | Status |
 |---|---|---|---|
-| Zero | Identity | Home | Rebuilt this pass |
-| One | Curiosity | — (new) | Content brief below; not built this pass |
-| Two | Thinking | Thinking | Content exists (old voice); needs a pass in the new register |
-| Three | Research | Works | Content brief below; not built this pass |
-| Four | Knowledge | Journal | Content model changes significantly — see below |
-| Five | Vision | Vision | Content exists (old voice); needs a pass in the new register |
-| — | Collaborate | Collaborate | Persistent utility link, not a numbered orbit — see below |
+| Zero | Identity | Home | Rebuilt |
+| One | Curiosity | — (new) | Built — real first-draft thematic prose, `src/app/curiosity/` |
+| Two | Thinking | Thinking | Register-passed, migrated onto the shared `EssayLayout` |
+| Three | Research | Works | Rebuilt as orbital-station rows, `src/app/research/` |
+| Four | Knowledge | Journal | Rebuilt — hosts the real Knowledge Graph, `src/app/knowledge/` |
+| Five | Vision | Vision | Register-passed, migrated onto the shared `EssayLayout` |
+| — | Collaborate | Collaborate | Reskinned — persistent utility link, not a numbered orbit |
 
 ### Orbit Zero — Identity
 Minimal, elegant, calm. Name, roles, one signature gravity interaction — no heavy graphics beyond
@@ -54,9 +54,9 @@ first-draft prose grounded in stated philosophy, not fabricated personal history
 
 ### Orbit Two — Thinking
 Same brief as before: first principles, systems thinking, curiosity as method, engineering as the
-bridge. Existing copy in `src/content/data/thinking.ts` is usable content, written in the old
-editorial voice — it needs a register pass (tighter sentences, more declarative) when this orbit
-is rebuilt, not a rewrite from scratch.
+bridge. The existing copy in `src/content/data/thinking.ts` turned out to already read as
+declarative, register-matched prose on inspection — rebuilt onto the new shell without a content
+rewrite.
 
 ### Orbit Three — Research
 Replaces Works. Same five-part structure as before (Problem/Thinking/Approach/Lessons/Future),
@@ -65,18 +65,20 @@ template. Same four known entries (AQMS Intelligence Platform, TED Media Enginee
 Design, Leadership), same honest-empty-state rule until real material exists.
 
 ### Orbit Four — Knowledge
-This is the biggest content-model change in the pivot. Replaces Journal's "notebook" framing
-entirely with a connected graph: every interest, project, book, paper, principle, and research
-area as a node, connected by influence. The five old Journal sub-types (Research Notes, Articles,
-Reading List, Ideas, Technical Essays) become **node types** in this graph rather than a flat
-list — a node still carries the same prose content those types had, but its role on this orbit is
-also to declare what it's connected to. Reading List items, Research entries, and Thinking's
-principles all become potential nodes too, cross-linked. Not built this pass — the data model
-needs to be designed before implementation, not improvised inline.
+This was the biggest content-model change in the pivot, and it's built: `/knowledge` replaces
+Journal's "notebook" framing entirely with the real Knowledge Graph — every interest, project,
+book, paper, principle, and research area as a node, connected by influence (the typed-edge model
+was designed in the Experience Layer's own Phase 2, see `docs/EXPERIENCE_ARCHITECTURE.md`). The
+five old Journal sub-types (Research Notes, Articles, Reading List, Ideas, Technical Essays) are
+**node types** in this graph rather than a flat list — a node still carries the same prose content
+those types had, but its role on this orbit is also to declare what it's connected to. Still
+pending: Reading List items, Research entries, and Thinking's principles becoming real, authored
+nodes themselves — the page shows an honest empty "Notes" state below the graph until then, not a
+populated list with nothing real behind it.
 
 ### Orbit Five — Vision
 Same brief as before: founder-manifesto register, most opinionated page on the site. Existing
-copy is usable, needs the same register pass as Thinking when rebuilt.
+copy was usable as-is, register-passed alongside Thinking when rebuilt.
 
 ### Collaborate
 Deliberately **not** numbered as an orbit — it's the persistent way to open a channel, available
